@@ -23,6 +23,26 @@ export default function RootLayout() {
             options={{ headerShown: false }}
           />
           <Stack.Screen
+            name="login"
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="resultado"
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="croquis"
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="offline"
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
+            name="guiado"
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen
             name="ruta"
             options={{ title: 'Ruta de Navegación', headerBackTitle: 'Atrás' }}
           />

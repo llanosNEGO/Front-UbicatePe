@@ -2,323 +2,235 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
-  TextInput,
+  ScrollView,
   TouchableOpacity,
-  FlatList,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { colors, radius, spacing } from '../../theme';
-import { useApp } from '../../context/AppContext';
-import { UbicacionCardView } from '../../components/chat/UbicacionCardView';
-import { campusApi } from '../../api/campus';
-import { chatApi } from '../../api/chat';
-import type { UbicacionCard, RespuestaConsulta } from '../../types/navegacion';
+import tw from '../../theme/tailwind';
+import { Button } from '../../components/ui/Button';
+import { Chip } from '../../components/ui/Chip';
+import { Input } from '../../components/ui/Input';
+import { BottomNavBar } from '../../components/ui/BottomNavBar';
+import {
+  MapPinIcon,
+  BookmarkIcon,
+  SearchIcon,
+  MicIcon,
+  SendIcon,
+  NavigationIcon,
+} from '../../components/ui/Icons';
 
-interface MensajeChat {
-  id: string;
-  remitente: 'usuario' | 'bot';
-  texto: string;
-  candidatos?: UbicacionCard[];
-  respuestaRuta?: RespuestaConsulta;
-}
-
-export default function ChatScreen() {
+export default function AsistenteInicioScreen() {
   const router = useRouter();
-  const { sessionId, preferences, toggleFavorite, isFavorite, addHistoryEntry } = useApp();
-  const [inputText, setInputText] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [mensajes, setMensajes] = useState<MensajeChat[]>([
+  const [query, setQuery] = useState('');
+  const [messages, setMessages] = useState<Array<{ id: string; sender: 'user' | 'bot'; text: string; hasRoute?: boolean }>>([
     {
       id: '1',
-      remitente: 'bot',
-      texto: '¡Hola! Soy tu asistente de Brújula Universitaria. ¿A qué aula, laboratorio o servicio deseas llegar hoy?',
+      sender: 'user',
+      text: '¿Cómo llego al Laboratorio de Redes?',
+    },
+    {
+      id: '2',
+      sender: 'bot',
+      text: 'Ruta óptima calculada:\nLaboratorio de Redes y Conectividad · Pabellón A, piso 2.',
+      hasRoute: true,
     },
   ]);
 
-  const handleEnviar = async (overrideText?: string) => {
-    const texto = (overrideText || inputText).trim();
-    if (!texto || loading) return;
+  const handleSend = (textToSend?: string) => {
+    const text = (textToSend || query).trim();
+    if (!text) return;
 
-    const userMsgId = Math.random().toString();
-    setMensajes((prev) => [
+    const newMsgId = Date.now().toString();
+    setMessages((prev) => [
       ...prev,
-      { id: userMsgId, remitente: 'usuario', texto },
+      { id: newMsgId, sender: 'user', text },
     ]);
-    if (!overrideText) setInputText('');
-    setLoading(true);
+    setQuery('');
 
-    try {
-      // 1. Intento de consulta al pipeline conversacional del backend
-      let respuesta: RespuestaConsulta | null = null;
-      try {
-        respuesta = await chatApi.enviarConsulta({
-          sesion_uuid: sessionId,
-          texto,
-          campus_id: preferences.campusId,
-          preferencias: {
-            accesible: preferences.accesible,
-            rutas_alternativas: preferences.rutasAlternativas,
-          },
-        });
-      } catch {
-        // Fallback: Si el backend aún no activa el pipeline /chat/consultar/,
-        // consultamos el catálogo de ubicaciones con búsqueda tolerante (trigram/search)
-        const ubicResults = await campusApi.searchUbicaciones(texto);
-        if (ubicResults.results.length > 0) {
-          const cards: UbicacionCard[] = ubicResults.results.map((u) => ({
-            id: u.id,
-            nombre: u.nombre_oficial,
-            codigo_ambiente: u.codigo_ambiente,
-            tipo: u.tipo,
-            pabellon: null,
-            nivel: null,
-            referencias: [],
-            imagen_url: u.multimedia?.[0]?.url_imagen || null,
-          }));
-
-          respuesta = {
-            consulta_id: null,
-            estado: cards.length === 1 ? 'resuelto' : 'ambiguo',
-            intencion: 'buscar_ubicacion',
-            mensaje:
-              cards.length === 1
-                ? `Encontré "${cards[0].nombre}". Selecciona cómo deseas llegar:`
-                : `Encontré varios lugares coincidentes con "${texto}":`,
-            destino: cards.length === 1 ? cards[0] : undefined,
-            candidatos: cards.length > 1 ? cards : undefined,
-          };
-        } else {
-          respuesta = {
-            consulta_id: null,
-            estado: 'no_encontrado',
-            intencion: null,
-            mensaje: `No pude encontrar ningún ambiente llamado "${texto}". Intenta con el código (ej. A-204) o nombre descriptivo.`,
-          };
-        }
-      }
-
-      await addHistoryEntry({
-        texto,
-        estado: respuesta.estado,
-        destino: respuesta.destino,
-      });
-
-      setMensajes((prev) => [
+    // Respuesta simulada inteligente
+    setTimeout(() => {
+      setMessages((prev) => [
         ...prev,
         {
-          id: Math.random().toString(),
-          remitente: 'bot',
-          texto: respuesta?.mensaje || 'Aquí tienes la información:',
-          candidatos: respuesta?.candidatos,
-          respuestaRuta: respuesta || undefined,
+          id: (Date.now() + 1).toString(),
+          sender: 'bot',
+          text: `Encontré "${text}". Se encuentra en el Pabellón A, Nivel 2.`,
+          hasRoute: true,
         },
       ]);
-    } catch {
-      setMensajes((prev) => [
-        ...prev,
-        {
-          id: Math.random().toString(),
-          remitente: 'bot',
-          texto: 'Hubo un inconveniente conectando con el servidor. Por favor revisa tu conexión.',
-        },
-      ]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSeleccionarCandidato = (item: UbicacionCard) => {
-    // Abrir la pantalla de visualización de croquis y cálculo de ruta
-    router.push({
-      pathname: '/ruta',
-      params: {
-        destinoId: item.id,
-        destinoNombre: item.nombre,
-      },
-    });
+    }, 600);
   };
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+      style={tw`flex-1 bg-[#F3F6F9]`}
     >
-      <FlatList
-        data={mensajes}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.chatList}
-        renderItem={({ item }) => {
-          const isUser = item.remitente === 'usuario';
-          return (
-            <View
-              style={[
-                styles.bubbleWrapper,
-                isUser ? styles.userBubbleWrapper : styles.botBubbleWrapper,
-              ]}
+      <View style={tw`flex-1 px-4 pt-10`}>
+        {/* Header superior de bienvenida */}
+        <View style={tw`flex-row items-center gap-3 mb-3`}>
+          <View
+            style={tw`w-11 h-11 rounded-full bg-[#0E1B2C] items-center justify-center`}
+          >
+            <Text style={tw`text-[#1FC8B2] font-semibold text-[17px]`}>M</Text>
+          </View>
+          <View style={tw`flex-1`}>
+            <Text style={tw`text-[20px] font-bold text-[#0E1B2C]`}>
+              ¡Hola, Mateo!
+            </Text>
+            <Text style={tw`text-[13px] text-[#566579]`}>
+              ¿A dónde necesitas ir hoy?
+            </Text>
+          </View>
+          <Chip
+            variant="tn"
+            label="Campus Central"
+            onPress={() => router.push('/croquis')}
+          />
+        </View>
+
+        {/* Contenido principal con scroll */}
+        <ScrollView
+          style={tw`flex-1`}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={tw`pb-4 gap-3`}
+        >
+          {/* Destinos Frecuentes */}
+          <Text style={tw`text-[13px] font-semibold text-[#566579] mt-2`}>
+            Destinos frecuentes
+          </Text>
+          <View style={tw`flex-row gap-3`}>
+            {/* Card 1 */}
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => router.push('/resultado')}
+              style={tw`flex-1 bg-white rounded-[22px] p-3.5 flex-col gap-2 shadow-sm`}
             >
               <View
-                style={[
-                  styles.bubble,
-                  isUser ? styles.userBubble : styles.botBubble,
-                ]}
+                style={tw`w-10 h-10 rounded-full bg-[#D5F5F0] items-center justify-center`}
               >
-                <Text
-                  style={[
-                    styles.bubbleText,
-                    isUser ? styles.userBubbleText : styles.botBubbleText,
-                  ]}
-                >
-                  {item.texto}
-                </Text>
+                <MapPinIcon size={20} color="#0B6E62" />
               </View>
+              <Text style={tw`text-[14px] font-semibold text-[#0E1B2C]`}>
+                Lab. de Redes
+              </Text>
+              <Text style={tw`text-[12px] text-[#566579]`}>
+                Pabellón A · Piso 2
+              </Text>
+            </TouchableOpacity>
 
-              {item.candidatos && (
-                <View style={styles.cardsWrapper}>
-                  {item.candidatos.map((cand) => (
-                    <UbicacionCardView
-                      key={cand.id}
-                      item={cand}
-                      actionLabel="Ver ruta y croquis"
-                      onSelect={handleSeleccionarCandidato}
-                      isFavorite={isFavorite(cand.id)}
-                      onToggleFavorite={toggleFavorite}
-                    />
-                  ))}
+            {/* Card 2 */}
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => router.push('/resultado')}
+              style={tw`flex-1 bg-white rounded-[22px] p-3.5 flex-col gap-2 shadow-sm`}
+            >
+              <View
+                style={tw`w-10 h-10 rounded-full bg-[#D5F5F0] items-center justify-center`}
+              >
+                <BookmarkIcon size={20} color="#0B6E62" />
+              </View>
+              <Text style={tw`text-[14px] font-semibold text-[#0E1B2C]`}>
+                Biblioteca Central
+              </Text>
+              <Text style={tw`text-[12px] text-[#566579]`}>
+                Edificio principal
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Rutas Rápidas */}
+          <Text style={tw`text-[13px] font-semibold text-[#566579] mt-1`}>
+            Tus rutas rápidas
+          </Text>
+          <View style={tw`flex-row gap-2`}>
+            <Chip
+              label="Aula A-204"
+              onPress={() => handleSend('¿Cómo llego al Aula A-204?')}
+            />
+            <Chip
+              label="Auditorio Central · 120 m"
+              onPress={() => handleSend('Ruta al Auditorio Central')}
+            />
+          </View>
+
+          {/* Flujo Conversacional */}
+          <View style={tw`gap-3 my-2`}>
+            {messages.map((msg) =>
+              msg.sender === 'user' ? (
+                <View
+                  key={msg.id}
+                  style={tw`self-end bg-[#0E1B2C] rounded-[22px] rounded-br-[6px] px-4 py-3 max-w-[85%]`}
+                >
+                  <Text style={tw`text-white text-[14px]`}>{msg.text}</Text>
                 </View>
-              )}
-            </View>
-          );
-        }}
-      />
+              ) : (
+                <View
+                  key={msg.id}
+                  style={tw`self-start bg-white rounded-[22px] rounded-bl-[6px] p-4 max-w-[90%] shadow-sm`}
+                >
+                  <Text
+                    style={tw`text-[14px] text-[#0E1B2C] leading-5 font-normal`}
+                  >
+                    <Text style={tw`font-semibold`}>Ruta óptima calculada</Text>
+                    {'\n'}
+                    Laboratorio de Redes y Conectividad · Pabellón A, piso 2.
+                  </Text>
 
-      {loading && (
-        <View style={styles.loadingBar}>
-          <ActivityIndicator size="small" color={colors.primary} />
-          <Text style={styles.loadingText}>Buscando ruta en el campus...</Text>
+                  <View style={tw`my-2.5`}>
+                    <Chip
+                      variant="tn"
+                      label="2 min a pie · 85 m"
+                    />
+                  </View>
+
+                  <Button
+                    title="Iniciar guiado en vivo"
+                    variant="tq"
+                    icon={<NavigationIcon size={18} color="#0E1B2C" />}
+                    onPress={() => router.push('/guiado')}
+                  />
+                </View>
+              )
+            )}
+          </View>
+        </ScrollView>
+
+        {/* Input Bar con opciones de voz y enviar */}
+        <View style={tw`flex-row items-center gap-2 mb-2`}>
+          <View style={tw`flex-1`}>
+            <Input
+              icon={<SearchIcon size={20} color="#566579" />}
+              placeholder="¿A dónde quieres ir?"
+              value={query}
+              onChangeText={setQuery}
+              onSubmitEditing={() => handleSend()}
+            />
+          </View>
+
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => handleSend('¿Dónde queda la cafetería?')}
+            style={tw`w-11 h-11 rounded-full bg-white items-center justify-center shadow-sm`}
+          >
+            <MicIcon size={20} color="#0E1B2C" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => handleSend()}
+            style={tw`w-11 h-11 rounded-full bg-[#1FC8B2] items-center justify-center shadow-sm`}
+          >
+            <SendIcon size={20} color="#0E1B2C" />
+          </TouchableOpacity>
         </View>
-      )}
 
-      <View style={styles.inputContainer}>
-        <TextInput
-          style={styles.textInput}
-          placeholder="Escribe un destino (ej. Lab 3, Aula 102)..."
-          placeholderTextColor={colors.textMuted}
-          value={inputText}
-          onChangeText={setInputText}
-          onSubmitEditing={() => handleEnviar()}
-          returnKeyType="send"
-        />
-        <TouchableOpacity
-          style={[styles.sendBtn, !inputText.trim() && styles.sendBtnDisabled]}
-          onPress={() => handleEnviar()}
-          disabled={!inputText.trim() || loading}
-        >
-          <Text style={styles.sendIcon}>➔</Text>
-        </TouchableOpacity>
+        {/* Bottom Navigation Bar */}
+        <BottomNavBar activeTab="inicio" />
       </View>
     </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  chatList: {
-    padding: spacing.md,
-    paddingBottom: spacing.xl,
-  },
-  bubbleWrapper: {
-    marginVertical: spacing.xs,
-    maxWidth: '85%',
-  },
-  userBubbleWrapper: {
-    alignSelf: 'flex-end',
-  },
-  botBubbleWrapper: {
-    alignSelf: 'flex-start',
-    maxWidth: '92%',
-  },
-  bubble: {
-    borderRadius: radius.md,
-    padding: spacing.md,
-    elevation: 1,
-  },
-  userBubble: {
-    backgroundColor: colors.userBubble,
-    borderBottomRightRadius: 2,
-  },
-  botBubble: {
-    backgroundColor: colors.botBubble,
-    borderBottomLeftRadius: 2,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  bubbleText: {
-    fontSize: 15,
-    lineHeight: 20,
-  },
-  userBubbleText: {
-    color: '#FFFFFF',
-  },
-  botBubbleText: {
-    color: colors.text,
-  },
-  cardsWrapper: {
-    marginTop: spacing.sm,
-    width: '100%',
-  },
-  loadingBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.xs,
-  },
-  loadingText: {
-    fontSize: 12,
-    color: colors.textMuted,
-    marginLeft: spacing.sm,
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    padding: spacing.sm,
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    alignItems: 'center',
-  },
-  textInput: {
-    flex: 1,
-    backgroundColor: colors.background,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.md,
-    paddingVertical: Platform.OS === 'ios' ? 10 : 8,
-    fontSize: 15,
-    color: colors.text,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  sendBtn: {
-    backgroundColor: colors.primary,
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginLeft: spacing.sm,
-  },
-  sendBtnDisabled: {
-    backgroundColor: colors.border,
-  },
-  sendIcon: {
-    color: '#FFF',
-    fontSize: 18,
-    fontWeight: '700',
-  },
-});

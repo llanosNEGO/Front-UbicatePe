@@ -1,26 +1,51 @@
 import React from 'react';
-import { View, Text, StyleSheet, FlatList } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
+import tw from '../../theme/tailwind';
 import { useApp } from '../../context/AppContext';
 import { UbicacionCardView } from '../../components/chat/UbicacionCardView';
-import { colors, spacing } from '../../theme';
+import { BottomNavBar } from '../../components/ui/BottomNavBar';
+import { ArrowLeftIcon } from '../../components/ui/Icons';
 
 export default function FavoritosScreen() {
   const router = useRouter();
   const { favorites, toggleFavorite, isFavorite } = useApp();
 
   return (
-    <View style={styles.container}>
+    <View style={tw`flex-1 bg-[#F3F6F9] px-4 pt-10`}>
+      {/* Header superior */}
+      <View style={tw`flex-row items-center gap-3 mb-3`}>
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() => router.back()}
+          style={tw`w-11 h-11 rounded-full bg-white items-center justify-center shadow-sm`}
+        >
+          <ArrowLeftIcon size={20} color="#0E1B2C" />
+        </TouchableOpacity>
+        <Text style={tw`flex-1 text-[17px] font-semibold text-[#0E1B2C]`}>
+          Lugares guardados
+        </Text>
+        <View
+          style={tw`w-11 h-11 rounded-full bg-[#0E1B2C] items-center justify-center`}
+        >
+          <Text style={tw`text-[#1FC8B2] font-semibold text-[17px]`}>M</Text>
+        </View>
+      </View>
+
       <FlatList
         data={favorites}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={tw`pb-4 gap-3`}
+        showsVerticalScrollIndicator={false}
         ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyIcon}>⭐</Text>
-            <Text style={styles.emptyTitle}>Aún no tienes favoritos</Text>
-            <Text style={styles.emptySubtitle}>
-              Guarda tus aulas, laboratorios u oficinas más frecuentadas tocando la estrella para acceder rápidamente.
+          <View style={tw`items-center justify-center py-16 px-6`}>
+            <Text style={tw`text-[48px] mb-3`}>⭐</Text>
+            <Text style={tw`text-[18px] font-bold text-[#0E1B2C] mb-1.5`}>
+              Aún no tienes favoritos
+            </Text>
+            <Text style={tw`text-[14px] text-[#566579] text-center leading-5`}>
+              Guarda tus aulas, laboratorios u oficinas más frecuentadas tocando la
+              estrella para acceder rápidamente.
             </Text>
           </View>
         }
@@ -30,48 +55,14 @@ export default function FavoritosScreen() {
             isFavorite={isFavorite(item.id)}
             onToggleFavorite={toggleFavorite}
             actionLabel="Trazar ruta"
-            onSelect={(u) => {
-              router.push({
-                pathname: '/ruta',
-                params: { destinoId: u.id, destinoNombre: u.nombre },
-              });
+            onSelect={() => {
+              router.push('/guiado');
             }}
           />
         )}
       />
+
+      <BottomNavBar activeTab="guardados" />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  list: {
-    padding: spacing.md,
-  },
-  emptyContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xl,
-    marginTop: 60,
-  },
-  emptyIcon: {
-    fontSize: 48,
-    marginBottom: spacing.md,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.text,
-    marginBottom: spacing.xs,
-  },
-  emptySubtitle: {
-    fontSize: 14,
-    color: colors.textMuted,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-});
