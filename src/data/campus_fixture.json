@@ -1,0 +1,159 @@
+{
+  "campus": {
+    "id": "campus-upn-central",
+    "nombre": "Campus Universitario Central",
+    "codigo": "UPN-CEN",
+    "version": "1.1.0"
+  },
+  "zonas": [
+    {
+      "id": "zona-academica",
+      "campus_id": "campus-upn-central",
+      "nombre": "Zona Académica Principal"
+    }
+  ],
+  "pabellones": [
+    {
+      "id": "pab-a",
+      "zona_id": "zona-academica",
+      "codigo": "A",
+      "nombre": "Pabellón A (Facultad de Ingeniería)"
+    }
+  ],
+  "niveles": [
+    {
+      "id": "pab-a-n1",
+      "pabellon_id": "pab-a",
+      "numero": 1,
+      "nombre": "Nivel 1 - Planta Baja"
+    },
+    {
+      "id": "pab-a-n2",
+      "pabellon_id": "pab-a",
+      "numero": 2,
+      "nombre": "Nivel 2 - Piso 2"
+    }
+  ],
+  "nodos": [
+    { "id": "N-ENTRADA", "nivel_id": "pab-a-n1", "tipo": "entrada", "x": 200, "y": 380, "accesible": true, "etiqueta": "Entrada Principal" },
+    { "id": "N-HALL-1", "nivel_id": "pab-a-n1", "tipo": "pasillo", "x": 200, "y": 260, "accesible": true, "etiqueta": "Hall Central P1" },
+    { "id": "N-ESC-1", "nivel_id": "pab-a-n1", "tipo": "escalera", "x": 70, "y": 260, "accesible": false, "etiqueta": "Escaleras P1" },
+    { "id": "N-ASC-1", "nivel_id": "pab-a-n1", "tipo": "ascensor", "x": 330, "y": 260, "accesible": true, "etiqueta": "Ascensor P1" },
+    { "id": "N-A101", "nivel_id": "pab-a-n1", "tipo": "puerta", "x": 70, "y": 340, "accesible": true, "etiqueta": "Puerta A-101" },
+    { "id": "N-A102", "nivel_id": "pab-a-n1", "tipo": "puerta", "x": 330, "y": 340, "accesible": true, "etiqueta": "Puerta A-102" },
+    { "id": "N-CAFE", "nivel_id": "pab-a-n1", "tipo": "puerta", "x": 70, "y": 140, "accesible": true, "etiqueta": "Entrada Cafetería" },
+    { "id": "N-BANO-1", "nivel_id": "pab-a-n1", "tipo": "puerta", "x": 330, "y": 140, "accesible": true, "etiqueta": "Puerta Servicios P1" },
+    { "id": "N-BIBLIO", "nivel_id": "pab-a-n1", "tipo": "puerta", "x": 200, "y": 80, "accesible": true, "etiqueta": "Puerta Biblioteca Central" },
+
+    { "id": "N-HALL-2", "nivel_id": "pab-a-n2", "tipo": "pasillo", "x": 200, "y": 260, "accesible": true, "etiqueta": "Hall Central P2" },
+    { "id": "N-ESC-2", "nivel_id": "pab-a-n2", "tipo": "escalera", "x": 70, "y": 260, "accesible": false, "etiqueta": "Escaleras P2" },
+    { "id": "N-ASC-2", "nivel_id": "pab-a-n2", "tipo": "ascensor", "x": 330, "y": 260, "accesible": true, "etiqueta": "Ascensor P2" },
+    { "id": "N-PAS-N2", "nivel_id": "pab-a-n2", "tipo": "pasillo", "x": 200, "y": 140, "accesible": true, "etiqueta": "Pasillo Norte P2" },
+    { "id": "N-A201", "nivel_id": "pab-a-n2", "tipo": "puerta", "x": 70, "y": 340, "accesible": true, "etiqueta": "Puerta A-201" },
+    { "id": "N-A202", "nivel_id": "pab-a-n2", "tipo": "puerta", "x": 70, "y": 200, "accesible": true, "etiqueta": "Puerta A-202" },
+    { "id": "N-A203", "nivel_id": "pab-a-n2", "tipo": "puerta", "x": 70, "y": 80, "accesible": true, "etiqueta": "Puerta A-203" },
+    { "id": "N-A204", "nivel_id": "pab-a-n2", "tipo": "puerta", "x": 330, "y": 80, "accesible": true, "etiqueta": "Puerta A-204" },
+    { "id": "N-A205", "nivel_id": "pab-a-n2", "tipo": "puerta", "x": 330, "y": 200, "accesible": true, "etiqueta": "Puerta A-205" },
+    { "id": "N-A206", "nivel_id": "pab-a-n2", "tipo": "puerta", "x": 330, "y": 340, "accesible": true, "etiqueta": "Puerta A-206" },
+    { "id": "N-BANO-2", "nivel_id": "pab-a-n2", "tipo": "puerta", "x": 200, "y": 80, "accesible": true, "etiqueta": "Puerta Servicios P2" }
+  ],
+  "aristas": [
+    { "id": "e_ent_hall1", "origen_id": "N-ENTRADA", "destino_id": "N-HALL-1", "distancia_m": 12.0, "tiempo_s": 10, "tipo": "plano", "accesible": true },
+    { "id": "e_hall1_ent", "origen_id": "N-HALL-1", "destino_id": "N-ENTRADA", "distancia_m": 12.0, "tiempo_s": 10, "tipo": "plano", "accesible": true },
+
+    { "id": "e_hall1_esc1", "origen_id": "N-HALL-1", "destino_id": "N-ESC-1", "distancia_m": 8.0, "tiempo_s": 6, "tipo": "plano", "accesible": true },
+    { "id": "e_esc1_hall1", "origen_id": "N-ESC-1", "destino_id": "N-HALL-1", "distancia_m": 8.0, "tiempo_s": 6, "tipo": "plano", "accesible": true },
+
+    { "id": "e_hall1_asc1", "origen_id": "N-HALL-1", "destino_id": "N-ASC-1", "distancia_m": 8.0, "tiempo_s": 6, "tipo": "plano", "accesible": true },
+    { "id": "e_asc1_hall1", "origen_id": "N-ASC-1", "destino_id": "N-HALL-1", "distancia_m": 8.0, "tiempo_s": 6, "tipo": "plano", "accesible": true },
+
+    { "id": "e_hall1_a101", "origen_id": "N-HALL-1", "destino_id": "N-A101", "distancia_m": 9.0, "tiempo_s": 7, "tipo": "plano", "accesible": true },
+    { "id": "e_a101_hall1", "origen_id": "N-A101", "destino_id": "N-HALL-1", "distancia_m": 9.0, "tiempo_s": 7, "tipo": "plano", "accesible": true },
+
+    { "id": "e_hall1_a102", "origen_id": "N-HALL-1", "destino_id": "N-A102", "distancia_m": 9.0, "tiempo_s": 7, "tipo": "plano", "accesible": true },
+    { "id": "e_a102_hall1", "origen_id": "N-A102", "destino_id": "N-HALL-1", "distancia_m": 9.0, "tiempo_s": 7, "tipo": "plano", "accesible": true },
+
+    { "id": "e_hall1_cafe", "origen_id": "N-HALL-1", "destino_id": "N-CAFE", "distancia_m": 14.0, "tiempo_s": 11, "tipo": "plano", "accesible": true },
+    { "id": "e_cafe_hall1", "origen_id": "N-CAFE", "destino_id": "N-HALL-1", "distancia_m": 14.0, "tiempo_s": 11, "tipo": "plano", "accesible": true },
+
+    { "id": "e_hall1_bano1", "origen_id": "N-HALL-1", "destino_id": "N-BANO-1", "distancia_m": 14.0, "tiempo_s": 11, "tipo": "plano", "accesible": true },
+    { "id": "e_bano1_hall1", "origen_id": "N-BANO-1", "destino_id": "N-HALL-1", "distancia_m": 14.0, "tiempo_s": 11, "tipo": "plano", "accesible": true },
+
+    { "id": "e_hall1_biblio", "origen_id": "N-HALL-1", "destino_id": "N-BIBLIO", "distancia_m": 18.0, "tiempo_s": 15, "tipo": "plano", "accesible": true },
+    { "id": "e_biblio_hall1", "origen_id": "N-BIBLIO", "destino_id": "N-HALL-1", "distancia_m": 18.0, "tiempo_s": 15, "tipo": "plano", "accesible": true },
+
+    { "id": "e_esc1_esc2", "origen_id": "N-ESC-1", "destino_id": "N-ESC-2", "distancia_m": 4.0, "tiempo_s": 10, "tipo": "escalera", "accesible": false },
+    { "id": "e_esc2_esc1", "origen_id": "N-ESC-2", "destino_id": "N-ESC-1", "distancia_m": 4.0, "tiempo_s": 10, "tipo": "escalera", "accesible": false },
+
+    { "id": "e_asc1_asc2", "origen_id": "N-ASC-1", "destino_id": "N-ASC-2", "distancia_m": 6.0, "tiempo_s": 15, "tipo": "ascensor", "accesible": true },
+    { "id": "e_asc2_asc1", "origen_id": "N-ASC-2", "destino_id": "N-ASC-1", "distancia_m": 6.0, "tiempo_s": 15, "tipo": "ascensor", "accesible": true },
+
+    { "id": "e_esc2_hall2", "origen_id": "N-ESC-2", "destino_id": "N-HALL-2", "distancia_m": 8.0, "tiempo_s": 6, "tipo": "plano", "accesible": true },
+    { "id": "e_hall2_esc2", "origen_id": "N-HALL-2", "destino_id": "N-ESC-2", "distancia_m": 8.0, "tiempo_s": 6, "tipo": "plano", "accesible": true },
+
+    { "id": "e_asc2_hall2", "origen_id": "N-ASC-2", "destino_id": "N-HALL-2", "distancia_m": 8.0, "tiempo_s": 6, "tipo": "plano", "accesible": true },
+    { "id": "e_hall2_asc2", "origen_id": "N-HALL-2", "destino_id": "N-ASC-2", "distancia_m": 8.0, "tiempo_s": 6, "tipo": "plano", "accesible": true },
+
+    { "id": "e_hall2_pas2", "origen_id": "N-HALL-2", "destino_id": "N-PAS-N2", "distancia_m": 10.0, "tiempo_s": 8, "tipo": "plano", "accesible": true },
+    { "id": "e_pas2_hall2", "origen_id": "N-PAS-N2", "destino_id": "N-HALL-2", "distancia_m": 10.0, "tiempo_s": 8, "tipo": "plano", "accesible": true },
+
+    { "id": "e_hall2_a201", "origen_id": "N-HALL-2", "destino_id": "N-A201", "distancia_m": 9.0, "tiempo_s": 7, "tipo": "plano", "accesible": true },
+    { "id": "e_a201_hall2", "origen_id": "N-A201", "destino_id": "N-HALL-2", "distancia_m": 9.0, "tiempo_s": 7, "tipo": "plano", "accesible": true },
+
+    { "id": "e_hall2_a202", "origen_id": "N-HALL-2", "destino_id": "N-A202", "distancia_m": 6.0, "tiempo_s": 5, "tipo": "plano", "accesible": true },
+    { "id": "e_a202_hall2", "origen_id": "N-A202", "destino_id": "N-HALL-2", "distancia_m": 6.0, "tiempo_s": 5, "tipo": "plano", "accesible": true },
+
+    { "id": "e_pas2_a203", "origen_id": "N-PAS-N2", "destino_id": "N-A203", "distancia_m": 7.0, "tiempo_s": 5, "tipo": "plano", "accesible": true },
+    { "id": "e_a203_pas2", "origen_id": "N-A203", "destino_id": "N-PAS-N2", "distancia_m": 7.0, "tiempo_s": 5, "tipo": "plano", "accesible": true },
+
+    { "id": "e_pas2_a204", "origen_id": "N-PAS-N2", "destino_id": "N-A204", "distancia_m": 7.0, "tiempo_s": 5, "tipo": "plano", "accesible": true },
+    { "id": "e_a204_pas2", "origen_id": "N-A204", "destino_id": "N-PAS-N2", "distancia_m": 7.0, "tiempo_s": 5, "tipo": "plano", "accesible": true },
+
+    { "id": "e_hall2_a205", "origen_id": "N-HALL-2", "destino_id": "N-A205", "distancia_m": 6.0, "tiempo_s": 5, "tipo": "plano", "accesible": true },
+    { "id": "e_a205_hall2", "origen_id": "N-A205", "destino_id": "N-HALL-2", "distancia_m": 6.0, "tiempo_s": 5, "tipo": "plano", "accesible": true },
+
+    { "id": "e_hall2_a206", "origen_id": "N-HALL-2", "destino_id": "N-A206", "distancia_m": 9.0, "tiempo_s": 7, "tipo": "plano", "accesible": true },
+    { "id": "e_a206_hall2", "origen_id": "N-A206", "destino_id": "N-HALL-2", "distancia_m": 9.0, "tiempo_s": 7, "tipo": "plano", "accesible": true },
+
+    { "id": "e_pas2_bano2", "origen_id": "N-PAS-N2", "destino_id": "N-BANO-2", "distancia_m": 5.0, "tiempo_s": 4, "tipo": "plano", "accesible": true },
+    { "id": "e_bano2_pas2", "origen_id": "N-BANO-2", "destino_id": "N-PAS-N2", "distancia_m": 5.0, "tiempo_s": 4, "tipo": "plano", "accesible": true }
+  ],
+  "ubicaciones": [
+    { "id": "u-a101", "nivel_id": "pab-a-n1", "codigo": "A-101", "nombre": "Aula A-101", "tipo": "aula", "nodo_acceso_id": "N-A101" },
+    { "id": "u-a102", "nivel_id": "pab-a-n1", "codigo": "A-102", "nombre": "Aula A-102", "tipo": "aula", "nodo_acceso_id": "N-A102" },
+    { "id": "u-cafe", "nivel_id": "pab-a-n1", "codigo": "CAF-1", "nombre": "Cafetería Central", "tipo": "cafeteria", "nodo_acceso_id": "N-CAFE" },
+    { "id": "u-bano-1", "nivel_id": "pab-a-n1", "codigo": "SSHH-1", "nombre": "Servicios Higiénicos Piso 1", "tipo": "bano", "nodo_acceso_id": "N-BANO-1" },
+    { "id": "u-biblio", "nivel_id": "pab-a-n1", "codigo": "BIB-1", "nombre": "Biblioteca Central UPN", "tipo": "biblioteca", "nodo_acceso_id": "N-BIBLIO" },
+
+    { "id": "u-a201", "nivel_id": "pab-a-n2", "codigo": "A-201", "nombre": "Aula A-201", "tipo": "aula", "nodo_acceso_id": "N-A201" },
+    { "id": "u-a202", "nivel_id": "pab-a-n2", "codigo": "A-202", "nombre": "Aula A-202", "tipo": "aula", "nodo_acceso_id": "N-A202" },
+    { "id": "u-a203", "nivel_id": "pab-a-n2", "codigo": "A-203", "nombre": "Aula A-203", "tipo": "aula", "nodo_acceso_id": "N-A203" },
+    { "id": "u-a204", "nivel_id": "pab-a-n2", "codigo": "A-204", "nombre": "Laboratorio de Cómputo 4", "tipo": "laboratorio", "nodo_acceso_id": "N-A204" },
+    { "id": "u-a205", "nivel_id": "pab-a-n2", "codigo": "A-205", "nombre": "Aula A-205", "tipo": "aula", "nodo_acceso_id": "N-A205" },
+    { "id": "u-a206", "nivel_id": "pab-a-n2", "codigo": "A-206", "nombre": "Aula A-206", "tipo": "aula", "nodo_acceso_id": "N-A206" },
+    { "id": "u-bano-2", "nivel_id": "pab-a-n2", "codigo": "SSHH-2", "nombre": "Servicios Higiénicos Piso 2", "tipo": "bano", "nodo_acceso_id": "N-BANO-2" }
+  ],
+  "alias": [
+    { "ubicacion_id": "u-a204", "termino": "lab 4" },
+    { "ubicacion_id": "u-a204", "termino": "laboratorio 4" },
+    { "ubicacion_id": "u-a204", "termino": "computo 4" },
+    { "ubicacion_id": "u-a204", "termino": "lab de computo" },
+    { "ubicacion_id": "u-biblio", "termino": "biblioteca" },
+    { "ubicacion_id": "u-biblio", "termino": "libros" },
+    { "ubicacion_id": "u-cafe", "termino": "comedor" },
+    { "ubicacion_id": "u-cafe", "termino": "cafetin" },
+    { "ubicacion_id": "u-bano-1", "termino": "bano" },
+    { "ubicacion_id": "u-bano-1", "termino": "sshh" },
+    { "ubicacion_id": "u-bano-2", "termino": "bano" },
+    { "ubicacion_id": "u-bano-2", "termino": "sshh" }
+  ],
+  "puntos_referencia": [
+    { "id": "pr-1", "nodo_id": "N-ENTRADA", "descripcion": "Torniquetes de ingreso principal" },
+    { "id": "pr-2", "nodo_id": "N-HALL-1", "descripcion": "Panel de anuncios frente al patio central" },
+    { "id": "pr-3", "nodo_id": "N-ESC-1", "descripcion": "Escaleras principales hacia el segundo piso" },
+    { "id": "pr-4", "nodo_id": "N-ASC-1", "descripcion": "Ascensor accesible para personas con movilidad reducida" },
+    { "id": "pr-5", "nodo_id": "N-HALL-2", "descripcion": "Descanso central del segundo piso" },
+    { "id": "pr-6", "nodo_id": "N-PAS-N2", "descripcion": "Pasillo de laboratorios de ingeniería" }
+  ],
+  "bloqueos_arista": []
+}

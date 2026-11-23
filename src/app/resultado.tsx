@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import tw from '../theme/tailwind';
 import { Button } from '../components/ui/Button';
 import { Chip } from '../components/ui/Chip';
 import { Card } from '../components/ui/Card';
 import { BottomNavBar } from '../components/ui/BottomNavBar';
+import { globalNavigationEngine } from '../core/navigation/NavigationEngine';
 import {
   ArrowLeftIcon,
   MapPinIcon,
@@ -14,6 +15,28 @@ import {
 
 export default function ResultadoUbicacionScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ destinoId?: string }>();
+
+  // 3. Prevention: Validate and fallback safely if destinoId is missing or invalid
+  const { ubicacion, route, nivelNombre } = useMemo(() => {
+    const defaultId = 'u-a204';
+    const dest =
+      (params.destinoId && globalNavigationEngine.getLocationById(params.destinoId)) ||
+      globalNavigationEngine.getLocationById(defaultId)!;
+
+    const ruta = globalNavigationEngine.calculateRouteByNodes('N-ENTRADA', dest.nodo_acceso_id);
+    const nivel = dest.nivel_id === 'pab-a-n1' ? 'Piso 1' : 'Piso 2';
+
+    return {
+      ubicacion: dest,
+      route: ruta,
+      nivelNombre: nivel,
+    };
+  }, [params.destinoId]);
+
+  const estimatedMeters = route?.distancia_total_m ?? 35;
+  const estimatedSeconds = route?.tiempo_total_s ?? 30;
+  const estimatedMinutes = Math.max(1, Math.ceil(estimatedSeconds / 60));
 
   return (
     <View style={tw`flex-1 bg-[#F3F6F9] px-4 pt-10`}>
@@ -46,7 +69,7 @@ export default function ResultadoUbicacionScreen() {
           style={tw`self-end bg-[#0E1B2C] rounded-[22px] rounded-br-[6px] px-4 py-3 max-w-[85%]`}
         >
           <Text style={tw`text-white text-[14px]`}>
-            ¿Cómo llego al Laboratorio de Redes?
+            ¿Cómo llego a {ubicacion.nombre}?
           </Text>
         </View>
 
@@ -67,11 +90,11 @@ export default function ResultadoUbicacionScreen() {
               <MapPinIcon size={20} color="#C2321E" />
             </View>
             <View style={tw`flex-1`}>
-              <Text style={tw`text-[15px] font-bold text-[#0E1B2C]`}>
-                Laboratorio de Redes y Telecom.
+              <Text style={tw`text-[16px] font-bold text-[#0E1B2C]`}>
+                {ubicacion.nombre}
               </Text>
               <Text style={tw`text-[12px] text-[#566579]`}>
-                Código: LAB TEL 204
+                Código: {ubicacion.codigo}
               </Text>
             </View>
           </View>
@@ -79,89 +102,67 @@ export default function ResultadoUbicacionScreen() {
           {/* Chips de ubicación */}
           <View style={tw`flex-row gap-2`}>
             <Chip variant="tn" label="Pabellón A" />
-            <Chip label="Piso 2" />
-            <Chip label="Aula A-204" />
+            <Chip label={nivelNombre} />
+            <Chip label={`Tipo: ${ubicacion.tipo}`} />
           </View>
 
           <Text style={tw`text-[13px] text-[#566579]`}>
-            Capacidad: 35 puestos · Aire acondicionado
+            Ambiente académico activo · Campus Universitario Central
           </Text>
 
           {/* Métricas rápidas */}
           <View style={tw`flex-row gap-2`}>
             <View style={tw`flex-1`}>
-              <Chip label="45 m" className="w-full" textStyle={tw`w-full text-center`} />
+              <Chip label={`${estimatedMeters} m`} className="w-full" textStyle={tw`w-full text-center`} />
             </View>
             <View style={tw`flex-1`}>
-              <Chip label="~1 min" className="w-full" textStyle={tw`w-full text-center`} />
+              <Chip label={`~${estimatedMinutes} min`} className="w-full" textStyle={tw`w-full text-center`} />
             </View>
             <View style={tw`flex-1`}>
-              <Chip variant="tn" label="Plano" className="w-full" textStyle={tw`w-full text-center`} />
+              <Chip
+                variant="tn"
+                label={route?.requiere_cambio_piso ? 'Multinivel' : 'Mismo piso'}
+                className="w-full"
+                textStyle={tw`w-full text-center`}
+              />
             </View>
           </View>
 
-          {/* Acciones principales */}
-          <Button
-            title="Iniciar navegación"
-            variant="tq"
-            icon={<NavigationIcon size={18} color="#0E1B2C" />}
-            onPress={() => router.push('/guiado')}
-            className="mt-1"
-          />
-
-          <View style={tw`flex-row gap-2`}>
-            <View style={tw`flex-1`}>
-              <Button
-                title="Ver croquis"
-                variant="sf"
-                onPress={() => router.push('/croquis')}
-              />
-            </View>
-            <View style={tw`flex-1`}>
-              <Button
-                title="Horarios"
-                variant="sf"
-                onPress={() => alert('Horarios: Lun-Vie 07:00 a 22:00')}
-              />
-            </View>
+          {/* Botones de acción hacia ruta y guiado */}
+          <View style={tw`gap-2 mt-2`}>
+            <Button
+              title="Iniciar guiado en vivo"
+              variant="tq"
+              icon={<NavigationIcon size={18} color="#0E1B2C" />}
+              onPress={() =>
+                router.push({
+                  pathname: '/guiado',
+                  params: {
+                    destinoId: ubicacion.id,
+                    origenNodeId: 'N-ENTRADA',
+                  },
+                })
+              }
+            />
+            <Button
+              title="Ver croquis completo de ruta"
+              variant="sf"
+              onPress={() =>
+                router.push({
+                  pathname: '/ruta',
+                  params: {
+                    destinoId: ubicacion.id,
+                    destinoNombre: ubicacion.nombre,
+                  },
+                })
+              }
+            />
           </View>
         </Card>
-
-        {/* Lugares similares */}
-        <Text style={tw`text-[13px] font-semibold text-[#566579] mt-2`}>
-          Lugares similares en el Pabellón A
-        </Text>
-        <View style={tw`flex-row gap-3`}>
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => router.push('/croquis')}
-            style={tw`flex-1 bg-white rounded-[22px] p-3.5 shadow-sm`}
-          >
-            <Text style={tw`text-[14px] font-semibold text-[#0E1B2C]`}>
-              Lab. Sistemas
-            </Text>
-            <Text style={tw`text-[12px] text-[#566579] mt-1`}>
-              Frente al A-204
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => router.push('/croquis')}
-            style={tw`flex-1 bg-white rounded-[22px] p-3.5 shadow-sm`}
-          >
-            <Text style={tw`text-[14px] font-semibold text-[#0E1B2C]`}>
-              Sala Docentes
-            </Text>
-            <Text style={tw`text-[12px] text-[#566579] mt-1`}>
-              Junto a escalera norte
-            </Text>
-          </TouchableOpacity>
-        </View>
       </ScrollView>
 
       {/* Barra de navegación inferior */}
-      <BottomNavBar activeTab="mapa" />
+      <BottomNavBar activeTab="inicio" />
     </View>
   );
 }

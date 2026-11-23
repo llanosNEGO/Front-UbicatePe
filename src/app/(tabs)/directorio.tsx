@@ -12,6 +12,8 @@ import { campusApi } from '../../api/campus';
 import { UbicacionCardView } from '../../components/chat/UbicacionCardView';
 import { useApp } from '../../context/AppContext';
 import { colors, radius, spacing } from '../../theme';
+import { globalNavigationEngine } from '../../core/navigation/NavigationEngine';
+import { normalizeText } from '../../core/nlp/entityResolver';
 import type { UbicacionCard } from '../../types/navegacion';
 
 export default function DirectorioScreen() {
@@ -21,26 +23,55 @@ export default function DirectorioScreen() {
   const [loading, setLoading] = useState(false);
   const [ubicaciones, setUbicaciones] = useState<UbicacionCard[]>([]);
 
+  // 1. Prevention: Resilient loading with offline-first fallback
   const cargarUbicaciones = async (busqueda = '') => {
     setLoading(true);
+    const norm = normalizeText(busqueda);
+
     try {
       const res = await campusApi.searchUbicaciones(busqueda);
-      const items: UbicacionCard[] = res.results.map((u) => ({
-        id: u.id,
-        nombre: u.nombre_oficial,
-        codigo_ambiente: u.codigo_ambiente,
-        tipo: u.tipo,
-        pabellon: null,
-        nivel: null,
-        referencias: [],
-        imagen_url: u.multimedia?.[0]?.url_imagen || null,
-      }));
-      setUbicaciones(items);
+      if (res && res.results && res.results.length > 0) {
+        const items: UbicacionCard[] = res.results.map((u) => ({
+          id: u.id,
+          nombre: u.nombre_oficial,
+          codigo_ambiente: u.codigo_ambiente,
+          tipo: u.tipo,
+          pabellon: null,
+          nivel: null,
+          referencias: [],
+          imagen_url: u.multimedia?.[0]?.url_imagen || null,
+        }));
+        setUbicaciones(items);
+        return;
+      }
     } catch {
-      // Manejo silencioso en carga inicial si backend está apagado
-    } finally {
-      setLoading(false);
+      // Backend offline or error: gracefully fall back to local dataset
     }
+
+    // Fallback directly to canonical dataset in NavigationEngine
+    const localData = globalNavigationEngine.getLocations();
+    const filtered = norm
+      ? localData.filter(
+          (u) =>
+            normalizeText(u.nombre).includes(norm) ||
+            normalizeText(u.codigo).includes(norm) ||
+            normalizeText(u.tipo).includes(norm)
+        )
+      : localData;
+
+    const cards: UbicacionCard[] = filtered.map((u) => ({
+      id: u.id,
+      nombre: u.nombre,
+      codigo_ambiente: u.codigo,
+      tipo: u.tipo,
+      pabellon: 'Pabellón A',
+      nivel: u.nivel_id === 'pab-a-n1' ? 'Piso 1' : 'Piso 2',
+      referencias: ['Edificio de Ingeniería'],
+      imagen_url: null,
+    }));
+
+    setUbicaciones(cards);
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -86,8 +117,8 @@ export default function DirectorioScreen() {
               onToggleFavorite={toggleFavorite}
               onSelect={(u) => {
                 router.push({
-                  pathname: '/ruta',
-                  params: { destinoId: u.id, destinoNombre: u.nombre },
+                  pathname: '/resultado',
+                  params: { destinoId: u.id },
                 });
               }}
             />
@@ -104,20 +135,18 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   searchContainer: {
-    padding: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
     backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
   },
   input: {
     backgroundColor: colors.background,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
-    paddingVertical: 10,
-    fontSize: 14,
+    paddingVertical: spacing.sm,
+    fontSize: 15,
     color: colors.text,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   list: {
     padding: spacing.md,
@@ -130,7 +159,6 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     color: colors.textMuted,
-    fontSize: 14,
-    textAlign: 'center',
+    fontSize: 15,
   },
 });

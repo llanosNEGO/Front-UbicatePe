@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
   ScrollView,
   TouchableOpacity,
   Switch,
+  Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import tw from '../theme/tailwind';
@@ -13,6 +14,9 @@ import { Chip } from '../components/ui/Chip';
 import { Card } from '../components/ui/Card';
 import { Input } from '../components/ui/Input';
 import { BottomNavBar } from '../components/ui/BottomNavBar';
+import { useApp } from '../context/AppContext';
+import { globalNavigationEngine } from '../core/navigation/NavigationEngine';
+import { normalizeText } from '../core/nlp/entityResolver';
 import {
   ArrowLeftIcon,
   SearchIcon,
@@ -21,8 +25,32 @@ import {
 
 export default function ModoOfflineScreen() {
   const router = useRouter();
+  const { checkCampusUpdates, isSyncing } = useApp();
   const [autoUpdate, setAutoUpdate] = useState(true);
   const [search, setSearch] = useState('');
+
+  // 3. Prevention: Read canonical metadata from local navigation engine
+  const campusData = useMemo(() => globalNavigationEngine.getData(), []);
+
+  const searchResults = useMemo(() => {
+    if (!search.trim()) return [];
+    const norm = normalizeText(search);
+    return campusData.ubicaciones.filter(
+      (u) =>
+        normalizeText(u.nombre).includes(norm) ||
+        normalizeText(u.codigo).includes(norm) ||
+        normalizeText(u.tipo).includes(norm)
+    );
+  }, [search, campusData]);
+
+  const handleSync = async () => {
+    const updated = await checkCampusUpdates();
+    if (updated) {
+      Alert.alert('Sincronización', 'Se descargaron los datos más recientes del campus.');
+    } else {
+      Alert.alert('Al día', `Base local al día (Versión global v${campusData.campus.version}).`);
+    }
+  };
 
   return (
     <View style={tw`flex-1 bg-[#F3F6F9] px-4 pt-10`}>
@@ -36,7 +64,7 @@ export default function ModoOfflineScreen() {
           <ArrowLeftIcon size={20} color="#0E1B2C" />
         </TouchableOpacity>
         <Text style={tw`flex-1 text-[17px] font-semibold text-[#0E1B2C]`}>
-          Modo offline
+          Modo offline y sincronización
         </Text>
         <View
           style={tw`w-11 h-11 rounded-full bg-[#0E1B2C] items-center justify-center`}
@@ -54,134 +82,81 @@ export default function ModoOfflineScreen() {
         <Chip
           variant="tn"
           icon={<SignalIcon size={16} color="#0B6E62" />}
-          label="Sin red celular · Navegación local activa"
+          label={`Topología local activa · v${campusData.campus.version}`}
         />
 
         {/* Tarjeta Hero Informativa Oscura */}
         <Card variant="dark" className="gap-2 shadow-sm">
           <Text style={tw`text-[20px] font-bold text-white`}>
-            Muévete libre por el campus
+            {campusData.campus.nombre}
           </Text>
           <Text style={tw`text-[14px] leading-5 text-[#D5DEE8]`}>
-            Los croquis, números de salón y balizas BLE están guardados en tu
-            teléfono, sin consumir datos.
+            {campusData.ubicaciones.length} ambientes, {campusData.nodos.length} nodos y{' '}
+            {campusData.aristas.length} conexiones guardados localmente para navegación 100% autónoma sin internet.
           </Text>
         </Card>
 
         {/* Buscador Offline */}
         <Input
           icon={<SearchIcon size={20} color="#566579" />}
-          placeholder="Buscar aula, pabellón o laboratorio"
+          placeholder="Buscar aula o laboratorio offline..."
           value={search}
           onChangeText={setSearch}
         />
 
-        {/* Última Ubicación Guardada */}
-        <Card variant="white" className="shadow-sm">
-          <Text style={tw`text-[12px] text-[#566579] mb-1`}>
-            Última ubicación guardada
-          </Text>
-          <View style={tw`flex-row items-center justify-between`}>
-            <Text style={tw`text-[15px] font-semibold text-[#0E1B2C]`}>
-              Pabellón A · Piso 2
+        {/* Resultados de búsqueda local si hay texto */}
+        {searchResults.length > 0 && (
+          <Card variant="white" className="gap-2 shadow-sm">
+            <Text style={tw`text-[12px] font-semibold text-[#566579]`}>
+              Resultados en caché ({searchResults.length})
             </Text>
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() => router.push('/croquis')}
-              style={tw`bg-[#1FC8B2] px-4 py-2 rounded-full`}
-            >
-              <Text style={tw`text-[14px] font-semibold text-[#0E1B2C]`}>
-                Abrir
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </Card>
+            {searchResults.map((u) => (
+              <TouchableOpacity
+                key={u.id}
+                onPress={() =>
+                  router.push({
+                    pathname: '/resultado',
+                    params: { destinoId: u.id },
+                  })
+                }
+                style={tw`flex-row items-center justify-between py-1.5 border-b border-[#F0F4F8]`}
+              >
+                <View>
+                  <Text style={tw`text-[14px] font-semibold text-[#0E1B2C]`}>
+                    {u.nombre}
+                  </Text>
+                  <Text style={tw`text-[11px] text-[#566579]`}>
+                    Código: {u.codigo} · {u.tipo}
+                  </Text>
+                </View>
+                <Chip variant="tn" label="Ver ruta" />
+              </TouchableOpacity>
+            ))}
+          </Card>
+        )}
 
-        {/* Pabellones Guardados */}
+        {/* Resumen de Pabellones y Almacenamiento Local */}
         <View style={tw`flex-row items-center justify-between mt-1`}>
           <Text style={tw`text-[13px] font-semibold text-[#566579]`}>
-            Pabellones guardados
+            Pabellones en almacenamiento local
           </Text>
-          <Text style={tw`text-[12px] text-[#566579]`}>45.5 MB en uso</Text>
+          <Text style={tw`text-[12px] text-[#566579]`}>Base de datos SQLite</Text>
         </View>
 
         <Card variant="white" className="gap-3.5 shadow-sm">
-          {/* Pabellón A */}
-          <View style={tw`flex-row items-center justify-between`}>
-            <View style={tw`flex-1`}>
-              <Text style={tw`text-[14px] font-semibold text-[#0E1B2C]`}>
-                Pabellón A · Aulas y labs
-              </Text>
-              <Text style={tw`text-[12px] text-[#566579]`}>
-                Pisos 1, 2 y 3 · 14.2 MB
-              </Text>
+          {campusData.pabellones.map((pab) => (
+            <View key={pab.id} style={tw`flex-row items-center justify-between`}>
+              <View style={tw`flex-1`}>
+                <Text style={tw`text-[14px] font-semibold text-[#0E1B2C]`}>
+                  {pab.nombre}
+                </Text>
+                <Text style={tw`text-[12px] text-[#566579]`}>
+                  Pisos 1 y 2 · {campusData.ubicaciones.length} ambientes sincronizados
+                </Text>
+              </View>
+              <Chip variant="tn" label="Sincronizado" />
             </View>
-            <Chip variant="tn" label="Completo" />
-          </View>
-
-          {/* Pabellón B */}
-          <View style={tw`flex-row items-center justify-between`}>
-            <View style={tw`flex-1`}>
-              <Text style={tw`text-[14px] font-semibold text-[#0E1B2C]`}>
-                Pabellón B · Biblioteca
-              </Text>
-              <Text style={tw`text-[12px] text-[#566579]`}>
-                Pisos subsuelo a 4 · 22.8 MB
-              </Text>
-            </View>
-            <Chip variant="tn" label="Completo" />
-          </View>
-
-          {/* Auditorio */}
-          <View style={tw`flex-row items-center justify-between`}>
-            <View style={tw`flex-1`}>
-              <Text style={tw`text-[14px] font-semibold text-[#0E1B2C]`}>
-                Auditorio y zonas deportivas
-              </Text>
-              <Text style={tw`text-[12px] text-[#566579]`}>
-                Planta baja · 8.5 MB
-              </Text>
-            </View>
-            <Chip variant="tn" label="Completo" />
-          </View>
-
-          {/* Pabellón C */}
-          <View style={tw`flex-row items-center justify-between`}>
-            <View style={tw`flex-1`}>
-              <Text style={tw`text-[14px] font-semibold text-[#0E1B2C]`}>
-                Pabellón C · Ciencias
-              </Text>
-              <Text style={tw`text-[12px] text-[#566579]`}>
-                Pendiente de descarga · 18 MB
-              </Text>
-            </View>
-            <Chip label="En cola" />
-          </View>
-        </Card>
-
-        {/* Sensores Indoor */}
-        <Text style={tw`text-[13px] font-semibold text-[#566579] mt-1`}>
-          Sensores indoor activos
-        </Text>
-        <Card variant="white" className="gap-3 shadow-sm">
-          <View style={tw`flex-row items-center justify-between`}>
-            <Text style={tw`text-[14px] font-medium text-[#0E1B2C]`}>
-              Balizas Bluetooth BLE
-            </Text>
-            <Chip variant="tn" label="Activo" />
-          </View>
-          <View style={tw`flex-row items-center justify-between`}>
-            <Text style={tw`text-[14px] font-medium text-[#0E1B2C]`}>
-              Brújula y giroscopio
-            </Text>
-            <Chip variant="tn" label="Calibrado" />
-          </View>
-          <View style={tw`flex-row items-center justify-between`}>
-            <Text style={tw`text-[14px] font-medium text-[#0E1B2C]`}>
-              Lector QR de puertas
-            </Text>
-            <Chip label="Listo" />
-          </View>
+          ))}
         </Card>
 
         {/* Switch Auto-actualizar con Wi-Fi */}
@@ -205,9 +180,16 @@ export default function ModoOfflineScreen() {
           />
         </Card>
 
-        {/* Botón continuar */}
+        {/* Botones de acción */}
         <Button
-          title="Continuar al croquis local"
+          title={isSyncing ? 'Verificando versión...' : '🔄 Sincronizar datos del campus ahora'}
+          variant="sf"
+          onPress={handleSync}
+          disabled={isSyncing}
+        />
+
+        <Button
+          title="Abrir croquis arquitectónico"
           variant="dk"
           onPress={() => router.push('/croquis')}
         />

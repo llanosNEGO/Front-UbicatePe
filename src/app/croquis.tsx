@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
 import tw from '../theme/tailwind';
@@ -7,6 +7,8 @@ import { Chip } from '../components/ui/Chip';
 import { Card } from '../components/ui/Card';
 import { BottomNavBar } from '../components/ui/BottomNavBar';
 import { InteractiveFloorMap } from '../components/map/InteractiveFloorMap';
+import { globalNavigationEngine } from '../core/navigation/NavigationEngine';
+import { useApp } from '../context/AppContext';
 import {
   ArrowLeftIcon,
   ChevronDownIcon,
@@ -15,12 +17,37 @@ import {
 
 export default function Croquis2DScreen() {
   const router = useRouter();
+  const { preferences } = useApp();
   const [piso, setPiso] = useState<'1' | '2' | '3'>('2');
   const [filtro, setFiltro] = useState<'todos' | 'labs' | 'aulas'>('todos');
   const [selectedRoom, setSelectedRoom] = useState<{ id: string; name: string }>({
     id: 'A-204',
     name: 'Laboratorio de Redes (A-204)',
   });
+
+  // Handle floor switch
+  const handlePisoChange = (newPiso: '1' | '2' | '3') => {
+    setPiso(newPiso);
+    if (newPiso === '1') {
+      setSelectedRoom({ id: 'A-101', name: 'Aula A-101' });
+    } else if (newPiso === '2') {
+      setSelectedRoom({ id: 'A-204', name: 'Laboratorio de Redes (A-204)' });
+    }
+  };
+
+  // Compute real route using NavigationEngine from campus entrance / floor access
+  const routeCalculation = useMemo(() => {
+    const originNodeId = piso === '1' ? 'N-ENTRADA' : 'N-HALL-2';
+    // Resolve location access node
+    const resolved = globalNavigationEngine.resolve(selectedRoom.id);
+    const destNodeId = resolved.ubicacion_resuelta?.nodo_acceso_id || 'N-A204';
+    return globalNavigationEngine.calculateRouteByNodes(originNodeId, destNodeId, {
+      wheelchair: preferences?.accesible ?? false,
+    });
+  }, [piso, selectedRoom.id, preferences.accesible]);
+
+  const estimatedMeters = routeCalculation?.distancia_total_m ?? 28;
+  const estimatedSeconds = routeCalculation?.tiempo_total_s ?? 24;
 
   return (
     <View style={tw`flex-1 bg-[#F3F6F9] px-4 pt-10`}>
@@ -64,17 +91,17 @@ export default function Croquis2DScreen() {
           <Chip
             label="Piso 1"
             selected={piso === '1'}
-            onPress={() => setPiso('1')}
+            onPress={() => handlePisoChange('1')}
           />
           <Chip
             label="Piso 2"
             selected={piso === '2'}
-            onPress={() => setPiso('2')}
+            onPress={() => handlePisoChange('2')}
           />
           <Chip
             label="Piso 3"
             selected={piso === '3'}
-            onPress={() => setPiso('3')}
+            onPress={() => handlePisoChange('3')}
           />
         </View>
 
@@ -87,36 +114,40 @@ export default function Croquis2DScreen() {
           />
           <Chip
             variant={filtro === 'labs' ? 'tn' : 'default'}
-            label="Laboratorios (3)"
+            label={piso === '1' ? 'Servicios' : 'Laboratorios (3)'}
             onPress={() => setFiltro('labs')}
           />
           <Chip
             variant={filtro === 'aulas' ? 'tn' : 'default'}
-            label="Aulas (2)"
+            label="Aulas"
             onPress={() => setFiltro('aulas')}
           />
         </View>
 
-        {/* Tarjeta con Croquis 2D SVG Interactivo */}
+        {/* Tarjeta con Croquis 2D SVG Interactivo conectado al Grafo */}
         <Card variant="white" className="p-3 items-center shadow-sm">
           <InteractiveFloorMap
+            floorNumber={piso === '1' ? 1 : 2}
             selectedRoomId={selectedRoom.id}
             onSelectRoom={(id, name) => setSelectedRoom({ id, name })}
           />
         </Card>
 
-        {/* Tarjeta de Destino Seleccionado */}
+        {/* Tarjeta de Destino Seleccionado con Métricas Reales del Grafo */}
         <Card variant="white" className="gap-3 shadow-sm">
           <View style={tw`flex-row items-center justify-between`}>
             <View style={tw`flex-1`}>
               <Text style={tw`text-[12px] text-[#566579]`}>
-                Destino seleccionado
+                Destino seleccionado ({routeCalculation?.pasos.length || 0} tramos)
               </Text>
               <Text style={tw`text-[15px] font-bold text-[#0E1B2C]`}>
                 {selectedRoom.name}
               </Text>
             </View>
-            <Chip variant="tn" label="45 m" />
+            <View style={tw`flex-row gap-1 items-center`}>
+              <Chip variant="tn" label={`${estimatedMeters} m`} />
+              <Chip variant="default" label={`${estimatedSeconds} s`} />
+            </View>
           </View>
 
           <Button

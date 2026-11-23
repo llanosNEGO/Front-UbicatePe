@@ -56,7 +56,10 @@ export default function FavoritosScreen() {
             onToggleFavorite={toggleFavorite}
             actionLabel="Trazar ruta"
             onSelect={() => {
-              router.push('/guiado');
+              router.push({
+                pathname: '/guiado',
+                params: { destinoId: item.id, origenNodeId: 'N-ENTRADA' },
+              });
             }}
           />
         )}

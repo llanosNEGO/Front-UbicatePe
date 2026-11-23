@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import tw from '../theme/tailwind';
 import { Button } from '../components/ui/Button';
 import { Chip } from '../components/ui/Chip';
 import { Card } from '../components/ui/Card';
 import { BottomNavBar } from '../components/ui/BottomNavBar';
+import { globalNavigationEngine } from '../core/navigation/NavigationEngine';
+import { useApp } from '../context/AppContext';
 import {
   ArrowLeftIcon,
   CheckIcon,
@@ -13,60 +15,38 @@ import {
   ArrowUpIcon,
 } from '../components/ui/Icons';
 
-interface Step {
-  id: number;
-  instruction: string;
-  detail: string;
-  distance: string;
-  isTurn?: boolean;
-}
-
-const STEPS: Step[] = [
-  {
-    id: 1,
-    instruction: 'Sal del Hall Central por la puerta este',
-    detail: 'Hacia el patio interior',
-    distance: '20 m',
-  },
-  {
-    id: 2,
-    instruction: 'Gira a la derecha',
-    detail: 'Por el pasillo central, 15 m',
-    distance: '15 m',
-    isTurn: true,
-  },
-  {
-    id: 3,
-    instruction: 'Sube por la escalera principal al piso 2',
-    detail: 'Usa las escaleras al final del corredor',
-    distance: '10 m',
-  },
-  {
-    id: 4,
-    instruction: 'Sigue el pasillo norte 20 m',
-    detail: 'Pasa las aulas A-201 y A-202',
-    distance: '20 m',
-  },
-  {
-    id: 5,
-    instruction: 'El A-204 está a tu izquierda',
-    detail: 'Llegada: Laboratorio de Redes',
-    distance: '5 m',
-  },
-];
-
 export default function IndicacionesGuiadoScreen() {
   const router = useRouter();
-  const [currentStepIndex, setCurrentStepIndex] = useState(1); // 0-indexed, so 1 = Step 2
+  const { preferences } = useApp();
+  const params = useLocalSearchParams<{ destinoId?: string; origenNodeId?: string }>();
 
-  const activeStep = STEPS[currentStepIndex];
-  const progressPercent = Math.round(((currentStepIndex + 1) / STEPS.length) * 100);
+  // 2. Prevention: Recover destination and compute real route from NavigationEngine
+  const { destination, route, steps } = useMemo(() => {
+    const destId = params.destinoId || 'u-a204';
+    const dest = globalNavigationEngine.getLocationById(destId) || globalNavigationEngine.getLocationById('u-a204')!;
+    const originNode = params.origenNodeId || 'N-ENTRADA';
+    const calculatedRoute = globalNavigationEngine.calculateRouteByNodes(originNode, dest.nodo_acceso_id, {
+      wheelchair: preferences?.accesible ?? false,
+    });
+    const calculatedSteps = calculatedRoute?.pasos || [];
+
+    return {
+      destination: dest,
+      route: calculatedRoute,
+      steps: calculatedSteps,
+    };
+  }, [params.destinoId, params.origenNodeId, preferences.accesible]);
+
+  const [currentStepIndex, setCurrentStepIndex] = useState(0);
+
+  const activeStep = steps[currentStepIndex];
+  const totalSteps = steps.length || 1;
+  const progressPercent = Math.round(((currentStepIndex + 1) / totalSteps) * 100);
 
   const handleNext = () => {
-    if (currentStepIndex < STEPS.length - 1) {
+    if (currentStepIndex < totalSteps - 1) {
       setCurrentStepIndex(currentStepIndex + 1);
     } else {
-      alert('¡Has llegado a tu destino!');
       router.push('/croquis');
     }
   };
@@ -108,13 +88,16 @@ export default function IndicacionesGuiadoScreen() {
           <View style={tw`flex-row items-center justify-between`}>
             <View style={tw`flex-1`}>
               <Text style={tw`text-[15px] font-bold text-[#0E1B2C]`}>
-                Laboratorio de Redes
+                {destination.nombre} ({destination.codigo})
               </Text>
               <Text style={tw`text-[12px] text-[#566579]`}>
-                Pabellón A · Piso 2
+                Pabellón A · Nivel {activeStep?.nivel_destino_numero || 1}
               </Text>
             </View>
-            <Chip variant="tn" label="45 m" />
+            <Chip
+              variant="tn"
+              label={`${route?.distancia_total_m ?? 35} m`}
+            />
           </View>
 
           {/* Barra de progreso redondeada */}
@@ -128,45 +111,48 @@ export default function IndicacionesGuiadoScreen() {
           </View>
 
           <Text style={tw`text-[12px] text-[#566579]`}>
-            Paso {currentStepIndex + 1} de {STEPS.length}
+            Paso {currentStepIndex + 1} de {totalSteps}
           </Text>
         </Card>
 
         {/* Tarjeta de Maniobra Principal (Dark Card) */}
-        <Card variant="dark" className="shadow-md">
-          <View style={tw`flex-row items-center gap-3.5`}>
-            <View
-              style={tw`w-14 h-14 rounded-full bg-[#1FC8B2] items-center justify-center`}
-            >
-              {activeStep.isTurn ? (
-                <TurnRightIcon size={28} color="#0E1B2C" />
-              ) : (
-                <ArrowUpIcon size={28} color="#0E1B2C" />
-              )}
+        {activeStep && (
+          <Card variant="dark" className="shadow-md">
+            <View style={tw`flex-row items-center gap-3.5`}>
+              <View
+                style={tw`w-14 h-14 rounded-full bg-[#1FC8B2] items-center justify-center`}
+              >
+                {activeStep.tipo === 'escalera' || activeStep.tipo === 'ascensor' ? (
+                  <ArrowUpIcon size={28} color="#0E1B2C" />
+                ) : (
+                  <TurnRightIcon size={28} color="#0E1B2C" />
+                )}
+              </View>
+              <View style={tw`flex-1`}>
+                <Text style={tw`text-[18px] font-bold text-white leading-6`}>
+                  {activeStep.instruccion}
+                </Text>
+                <Text style={tw`text-[13px] text-[#D5DEE8] mt-1`}>
+                  Tramo: {activeStep.distancia_m} m (~{activeStep.tiempo_s} s)
+                  {activeStep.punto_referencia ? ` · ${activeStep.punto_referencia}` : ''}
+                </Text>
+              </View>
             </View>
-            <View style={tw`flex-1`}>
-              <Text style={tw`text-[20px] font-bold text-white leading-6`}>
-                {activeStep.instruction}
-              </Text>
-              <Text style={tw`text-[14px] text-[#D5DEE8] mt-1`}>
-                {activeStep.detail}
-              </Text>
-            </View>
-          </View>
-        </Card>
+          </Card>
+        )}
 
         {/* Lista de Pasos: "Tu ruta" */}
         <Text style={tw`text-[13px] font-semibold text-[#566579] mt-1`}>
-          Tu ruta
+          Tu ruta ({steps.length} tramos calculados)
         </Text>
         <Card variant="white" className="gap-3.5 shadow-sm">
-          {STEPS.map((step, idx) => {
+          {steps.map((step, idx) => {
             const isCompleted = idx < currentStepIndex;
             const isCurrent = idx === currentStepIndex;
 
             return (
               <TouchableOpacity
-                key={step.id}
+                key={step.paso_numero}
                 activeOpacity={0.8}
                 onPress={() => setCurrentStepIndex(idx)}
                 style={tw`flex-row items-center gap-3`}
@@ -183,7 +169,7 @@ export default function IndicacionesGuiadoScreen() {
                     style={tw`w-8 h-8 rounded-full bg-[#0E1B2C] items-center justify-center`}
                   >
                     <Text style={tw`text-white font-bold text-[13px]`}>
-                      {step.id}
+                      {step.paso_numero}
                     </Text>
                   </View>
                 ) : (
@@ -191,21 +177,26 @@ export default function IndicacionesGuiadoScreen() {
                     style={tw`w-8 h-8 rounded-full bg-[#E6ECF2] items-center justify-center`}
                   >
                     <Text style={tw`text-[#566579] font-medium text-[13px]`}>
-                      {step.id}
+                      {step.paso_numero}
                     </Text>
                   </View>
                 )}
 
-                <Text
-                  style={[
-                    tw`flex-1 text-[14px]`,
-                    isCurrent
-                      ? tw`font-bold text-[#0E1B2C]`
-                      : tw`font-normal text-[#566579]`,
-                  ]}
-                >
-                  {step.instruction}
-                </Text>
+                <View style={tw`flex-1`}>
+                  <Text
+                    style={[
+                      tw`text-[14px]`,
+                      isCurrent
+                        ? tw`font-bold text-[#0E1B2C]`
+                        : tw`font-normal text-[#566579]`,
+                    ]}
+                  >
+                    {step.instruccion}
+                  </Text>
+                  <Text style={tw`text-[11px] text-[#8C9AA8]`}>
+                    {step.distancia_m} m
+                  </Text>
+                </View>
               </TouchableOpacity>
             );
           })}
@@ -224,7 +215,7 @@ export default function IndicacionesGuiadoScreen() {
           <View style={tw`flex-1`}>
             <Button
               title={
-                currentStepIndex === STEPS.length - 1 ? 'Finalizar' : 'Siguiente'
+                currentStepIndex === totalSteps - 1 ? 'Finalizar' : 'Siguiente'
               }
               variant="tq"
               onPress={handleNext}

@@ -1,11 +1,25 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, Switch, TouchableOpacity, Alert, ScrollView } from 'react-native';
 import { useApp } from '../../context/AppContext';
 import { colors, radius, spacing } from '../../theme';
 import { ENV } from '../../config/env';
+import { globalNavigationEngine } from '../../core/navigation/NavigationEngine';
 
 export default function AjustesScreen() {
   const { preferences, updatePreferences, clearHistory, checkCampusUpdates, isSyncing } = useApp();
+  const [escalerasBloqueadas, setEscalerasBloqueadas] = useState(false);
+
+  const handleToggleBloqueo = (val: boolean) => {
+    setEscalerasBloqueadas(val);
+    // 3. Prevention: Toggle edge block in the NavigationEngine
+    globalNavigationEngine.toggleEdgeBlock('e_esc1_esc2', val, 'Mantenimiento de escaleras');
+    Alert.alert(
+      'Simulación de Restricción',
+      val
+        ? 'Escaleras principales bloqueadas. Las rutas se desviarán automáticamente por ascensor o vías alternas.'
+        : 'Escaleras principales habilitadas nuevamente.'
+    );
+  };
 
   const handleVerificarActualizaciones = async () => {
     const hayCambios = await checkCampusUpdates();
@@ -34,12 +48,13 @@ export default function AjustesScreen() {
 
         <View style={styles.row}>
           <View style={styles.rowText}>
-            <Text style={styles.rowTitle}>Ruta Accesible</Text>
+            <Text style={styles.rowTitle}>Ruta Accesible (Silla de Ruedas)</Text>
             <Text style={styles.rowSubtitle}>
-              Priorizar rampas y ascensores, evitando escaleras no aptas para silla de ruedas.
+              Priorizar rampas y ascensores, excluyendo escaleras no aptas para personas con movilidad reducida.
             </Text>
           </View>
           <Switch
+            testID="switch-accesible"
             value={preferences.accesible}
             onValueChange={(val) => updatePreferences({ accesible: val })}
             trackColor={{ false: colors.border, true: colors.primary }}
@@ -57,6 +72,24 @@ export default function AjustesScreen() {
             value={preferences.rutasAlternativas}
             onValueChange={(val) => updatePreferences({ rutasAlternativas: val })}
             trackColor={{ false: colors.border, true: colors.primary }}
+          />
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionHeader}>SIMULACIÓN DE RESTRICCIONES (FICHA TÉCNICA §1 y §4)</Text>
+        <View style={styles.row}>
+          <View style={styles.rowText}>
+            <Text style={styles.rowTitle}>Simular Mantenimiento de Escaleras</Text>
+            <Text style={styles.rowSubtitle}>
+              Bloquea temporalmente la arista de escaleras (e_esc1_esc2) para forzar el recálculo dinámico.
+            </Text>
+          </View>
+          <Switch
+            testID="switch-bloqueo"
+            value={escalerasBloqueadas}
+            onValueChange={handleToggleBloqueo}
+            trackColor={{ false: colors.border, true: colors.destination }}
           />
         </View>
       </View>
@@ -82,7 +115,7 @@ export default function AjustesScreen() {
       <View style={styles.section}>
         <Text style={styles.sectionHeader}>INFORMACIÓN TÉCNICA</Text>
         <Text style={styles.infoText}>Backend API: {ENV.API_URL}</Text>
-        <Text style={styles.infoText}>Versión de App: 1.0.0 (Expo SDK 58)</Text>
+        <Text style={styles.infoText}>Versión de App: 1.1.0 (Grafo Topológico Activo)</Text>
       </View>
     </ScrollView>
   );
@@ -104,21 +137,22 @@ const styles = StyleSheet.create({
   sectionHeader: {
     fontSize: 11,
     fontWeight: '700',
-    color: colors.textMuted,
-    marginTop: spacing.md,
-    marginBottom: spacing.xs,
+    color: colors.primary,
+    letterSpacing: 0.5,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xs,
   },
   row: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
   rowText: {
     flex: 1,
-    marginRight: spacing.md,
+    paddingRight: spacing.md,
   },
   rowTitle: {
     fontSize: 15,
@@ -129,30 +163,39 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.textMuted,
     marginTop: 2,
+    lineHeight: 16,
   },
   actionBtn: {
-    paddingVertical: spacing.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingVertical: 12,
+    borderRadius: radius.md,
     alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    marginVertical: spacing.sm,
   },
   actionBtnText: {
-    fontSize: 14,
     color: colors.primary,
+    fontSize: 14,
     fontWeight: '600',
   },
   dangerBtn: {
-    paddingVertical: spacing.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: '#FFD2CC',
+    paddingVertical: 12,
+    borderRadius: radius.md,
     alignItems: 'center',
+    marginBottom: spacing.md,
   },
   dangerBtnText: {
+    color: '#D32F2F',
     fontSize: 14,
-    color: colors.danger,
     fontWeight: '600',
   },
   infoText: {
-    fontSize: 12,
+    fontSize: 13,
     color: colors.textMuted,
-    paddingVertical: 6,
+    paddingVertical: 4,
   },
 });

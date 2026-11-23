@@ -13,6 +13,9 @@ import { Button } from '../../components/ui/Button';
 import { Chip } from '../../components/ui/Chip';
 import { Input } from '../../components/ui/Input';
 import { BottomNavBar } from '../../components/ui/BottomNavBar';
+import { globalNavigationEngine } from '../../core/navigation/NavigationEngine';
+import { Ubicacion, RouteResult } from '../../core/graph/types';
+import { useApp } from '../../context/AppContext';
 import {
   MapPinIcon,
   BookmarkIcon,
@@ -22,10 +25,21 @@ import {
   NavigationIcon,
 } from '../../components/ui/Icons';
 
+interface ChatMessage {
+  id: string;
+  sender: 'user' | 'bot';
+  text: string;
+  status?: 'FOUND' | 'AMBIGUOUS' | 'NOT_FOUND';
+  ubicacion?: Ubicacion;
+  candidatos?: Array<{ ubicacion: Ubicacion }>;
+  ruta?: RouteResult;
+}
+
 export default function AsistenteInicioScreen() {
   const router = useRouter();
+  const { preferences, addHistoryEntry } = useApp();
   const [query, setQuery] = useState('');
-  const [messages, setMessages] = useState<Array<{ id: string; sender: 'user' | 'bot'; text: string; hasRoute?: boolean }>>([
+  const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: '1',
       sender: 'user',
@@ -34,8 +48,10 @@ export default function AsistenteInicioScreen() {
     {
       id: '2',
       sender: 'bot',
-      text: 'Ruta óptima calculada:\nLaboratorio de Redes y Conectividad · Pabellón A, piso 2.',
-      hasRoute: true,
+      text: 'Ruta óptima calculada:\nLaboratorio de Cómputo 4 (A-204) · Pabellón A, Piso 2.',
+      status: 'FOUND',
+      ubicacion: globalNavigationEngine.getLocationById('u-a204'),
+      ruta: globalNavigationEngine.calculateRouteByNodes('N-ENTRADA', 'N-A204') || undefined,
     },
   ]);
 
@@ -43,25 +59,71 @@ export default function AsistenteInicioScreen() {
     const text = (textToSend || query).trim();
     if (!text) return;
 
-    const newMsgId = Date.now().toString();
-    setMessages((prev) => [
-      ...prev,
-      { id: newMsgId, sender: 'user', text },
-    ]);
+    const userMsgId = Date.now().toString();
     setQuery('');
 
-    // Respuesta simulada inteligente
-    setTimeout(() => {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: (Date.now() + 1).toString(),
-          sender: 'bot',
-          text: `Encontré "${text}". Se encuentra en el Pabellón A, Nivel 2.`,
-          hasRoute: true,
+    // 1. Prevention: Real NLP resolution with defensive state branching & global accessibility preference
+    const resolution = globalNavigationEngine.resolve(text);
+    const botMsgId = (Date.now() + 1).toString();
+
+    let botReply: ChatMessage;
+    if (resolution.status === 'FOUND' && resolution.ubicacion_resuelta) {
+      const u = resolution.ubicacion_resuelta;
+      const ruta = globalNavigationEngine.calculateRouteByNodes('N-ENTRADA', u.nodo_acceso_id, {
+        wheelchair: preferences?.accesible ?? false,
+      });
+      const metros = ruta?.distancia_total_m ?? 35;
+      const segundos = ruta?.tiempo_total_s ?? 30;
+
+      // 1. Prevention: Audit query into persistent history
+      addHistoryEntry?.({
+        texto: text,
+        destino: {
+          id: u.id,
+          nombre: u.nombre,
+          codigo_ambiente: u.codigo,
+          tipo: u.tipo,
+          pabellon: 'Pabellón A',
+          nivel: u.nivel_id === 'pab-a-n1' ? 'Piso 1' : 'Piso 2',
+          referencias: [],
         },
-      ]);
-    }, 600);
+        estado: 'resuelta',
+      });
+
+      botReply = {
+        id: botMsgId,
+        sender: 'bot',
+        status: 'FOUND',
+        text: `Ruta óptima calculada:\n${u.nombre} (${u.codigo}) · Pabellón A.\nDistancia estimada: ${metros} m (~${Math.ceil(segundos / 60)} min a pie).`,
+        ubicacion: u,
+        ruta: ruta || undefined,
+      };
+    } else if (resolution.status === 'AMBIGUOUS') {
+      botReply = {
+        id: botMsgId,
+        sender: 'bot',
+        status: 'AMBIGUOUS',
+        text: `Encontré varias ubicaciones para "${text}". ¿A cuál de ellas te diriges?`,
+        candidatos: resolution.candidatos,
+      };
+    } else {
+      botReply = {
+        id: botMsgId,
+        sender: 'bot',
+        status: 'NOT_FOUND',
+        text: `No pude encontrar "${text}". Puedes intentar buscar por código (ej: A-204, SSHH-1) o seleccionar una opción frecuente:`,
+      };
+    }
+
+    setMessages((prev) => [
+      ...prev,
+      { id: userMsgId, sender: 'user', text },
+      botReply,
+    ]);
+  };
+
+  const handleSelectCandidate = (u: Ubicacion) => {
+    handleSend(u.codigo);
   };
 
   return (
@@ -106,7 +168,7 @@ export default function AsistenteInicioScreen() {
             {/* Card 1 */}
             <TouchableOpacity
               activeOpacity={0.85}
-              onPress={() => router.push('/resultado')}
+              onPress={() => handleSend('A-204')}
               style={tw`flex-1 bg-white rounded-[22px] p-3.5 flex-col gap-2 shadow-sm`}
             >
               <View
@@ -115,7 +177,7 @@ export default function AsistenteInicioScreen() {
                 <MapPinIcon size={20} color="#0B6E62" />
               </View>
               <Text style={tw`text-[14px] font-semibold text-[#0E1B2C]`}>
-                Lab. de Redes
+                Lab. Cómputo 4
               </Text>
               <Text style={tw`text-[12px] text-[#566579]`}>
                 Pabellón A · Piso 2
@@ -125,7 +187,7 @@ export default function AsistenteInicioScreen() {
             {/* Card 2 */}
             <TouchableOpacity
               activeOpacity={0.85}
-              onPress={() => router.push('/resultado')}
+              onPress={() => handleSend('biblioteca')}
               style={tw`flex-1 bg-white rounded-[22px] p-3.5 flex-col gap-2 shadow-sm`}
             >
               <View
@@ -137,7 +199,7 @@ export default function AsistenteInicioScreen() {
                 Biblioteca Central
               </Text>
               <Text style={tw`text-[12px] text-[#566579]`}>
-                Edificio principal
+                Edificio principal · Piso 1
               </Text>
             </TouchableOpacity>
           </View>
@@ -148,12 +210,16 @@ export default function AsistenteInicioScreen() {
           </Text>
           <View style={tw`flex-row gap-2`}>
             <Chip
-              label="Aula A-204"
-              onPress={() => handleSend('¿Cómo llego al Aula A-204?')}
+              label="Aula A-101"
+              onPress={() => handleSend('A-101')}
             />
             <Chip
-              label="Auditorio Central · 120 m"
-              onPress={() => handleSend('Ruta al Auditorio Central')}
+              label="Cafetería Central"
+              onPress={() => handleSend('cafeteria')}
+            />
+            <Chip
+              label="Baños"
+              onPress={() => handleSend('bano')}
             />
           </View>
 
@@ -175,60 +241,86 @@ export default function AsistenteInicioScreen() {
                   <Text
                     style={tw`text-[14px] text-[#0E1B2C] leading-5 font-normal`}
                   >
-                    <Text style={tw`font-semibold`}>Ruta óptima calculada</Text>
-                    {'\n'}
-                    Laboratorio de Redes y Conectividad · Pabellón A, piso 2.
+                    {msg.text}
                   </Text>
 
-                  <View style={tw`my-2.5`}>
-                    <Chip
-                      variant="tn"
-                      label="2 min a pie · 85 m"
-                    />
-                  </View>
+                  {/* 1. Prevention: Handle Ambiguity with interactive chips */}
+                  {msg.status === 'AMBIGUOUS' && msg.candidatos && (
+                    <View style={tw`flex-row flex-wrap gap-2 mt-3`}>
+                      {msg.candidatos.map((c) => (
+                        <Chip
+                          key={c.ubicacion.id}
+                          variant="tn"
+                          label={`${c.ubicacion.nombre} (${c.ubicacion.codigo})`}
+                          onPress={() => handleSelectCandidate(c.ubicacion)}
+                        />
+                      ))}
+                    </View>
+                  )}
 
-                  <Button
-                    title="Iniciar guiado en vivo"
-                    variant="tq"
-                    icon={<NavigationIcon size={18} color="#0E1B2C" />}
-                    onPress={() => router.push('/guiado')}
-                  />
+                  {/* Route action card when destination is resolved */}
+                  {msg.status === 'FOUND' && msg.ubicacion && (
+                    <View style={tw`mt-3 gap-2`}>
+                      {msg.ruta && (
+                        <View style={tw`flex-row gap-2 items-center mb-1`}>
+                          <Chip
+                            variant="tn"
+                            label={`${msg.ruta.distancia_total_m} m`}
+                          />
+                          <Chip
+                            variant="default"
+                            label={`${msg.ruta.pasos.length} tramos`}
+                          />
+                          {msg.ruta.requiere_cambio_piso && (
+                            <Chip variant="default" label="Cambio de piso" />
+                          )}
+                        </View>
+                      )}
+
+                      <Button
+                        title="Iniciar guiado en vivo"
+                        variant="tq"
+                        icon={<NavigationIcon size={18} color="#0E1B2C" />}
+                        onPress={() =>
+                          router.push({
+                            pathname: '/guiado',
+                            params: {
+                              destinoId: msg.ubicacion?.id,
+                              origenNodeId: 'N-ENTRADA',
+                            },
+                          })
+                        }
+                      />
+                    </View>
+                  )}
                 </View>
               )
             )}
           </View>
         </ScrollView>
 
-        {/* Input Bar con opciones de voz y enviar */}
-        <View style={tw`flex-row items-center gap-2 mb-2`}>
-          <View style={tw`flex-1`}>
-            <Input
-              icon={<SearchIcon size={20} color="#566579" />}
-              placeholder="¿A dónde quieres ir?"
-              value={query}
-              onChangeText={setQuery}
-              onSubmitEditing={() => handleSend()}
-            />
-          </View>
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => handleSend('¿Dónde queda la cafetería?')}
-            style={tw`w-11 h-11 rounded-full bg-white items-center justify-center shadow-sm`}
-          >
-            <MicIcon size={20} color="#0E1B2C" />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            onPress={() => handleSend()}
-            style={tw`w-11 h-11 rounded-full bg-[#1FC8B2] items-center justify-center shadow-sm`}
-          >
-            <SendIcon size={20} color="#0E1B2C" />
-          </TouchableOpacity>
+        {/* Input para consulta en lenguaje natural */}
+        <View style={tw`py-2 mb-2`}>
+          <Input
+            placeholder="Escribe un aula, laboratorio o servicio..."
+            value={query}
+            onChangeText={setQuery}
+            onSubmitEditing={() => handleSend()}
+            icon={<SearchIcon size={18} color="#566579" />}
+            rightAction={
+              <TouchableOpacity
+                testID="send-button"
+                activeOpacity={0.7}
+                onPress={() => handleSend()}
+                style={tw`w-9 h-9 rounded-full bg-[#0E1B2C] items-center justify-center`}
+              >
+                <SendIcon size={16} color="#1FC8B2" />
+              </TouchableOpacity>
+            }
+          />
         </View>
 
-        {/* Bottom Navigation Bar */}
+        {/* Barra de navegación inferior */}
         <BottomNavBar activeTab="inicio" />
       </View>
     </KeyboardAvoidingView>
