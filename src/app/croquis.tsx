@@ -21,30 +21,32 @@ export default function Croquis2DScreen() {
   const [piso, setPiso] = useState<'1' | '2' | '3'>('2');
   const [filtro, setFiltro] = useState<'todos' | 'labs' | 'aulas'>('todos');
   const [selectedRoom, setSelectedRoom] = useState<{ id: string; name: string }>({
-    id: 'A-204',
-    name: 'Laboratorio de Redes (A-204)',
+    id: 'B-202',
+    name: 'Aula B-202',
   });
 
   // Handle floor switch
   const handlePisoChange = (newPiso: '1' | '2' | '3') => {
     setPiso(newPiso);
     if (newPiso === '1') {
-      setSelectedRoom({ id: 'A-101', name: 'Aula A-101' });
+      setSelectedRoom({ id: 'B-101', name: 'Nivel 1 - Piso Inferior' });
     } else if (newPiso === '2') {
-      setSelectedRoom({ id: 'A-204', name: 'Laboratorio de Redes (A-204)' });
+      setSelectedRoom({ id: 'B-202', name: 'Aula B-202' });
+    } else {
+      setSelectedRoom({ id: 'B-301', name: 'Nivel 3 - Piso Superior' });
     }
   };
 
-  // Compute real route using NavigationEngine from campus entrance / floor access
+  // Compute real route using NavigationEngine from campus entrance (N-B-ENTRADA)
   const routeCalculation = useMemo(() => {
-    const originNodeId = piso === '1' ? 'N-ENTRADA' : 'N-HALL-2';
-    // Resolve location access node
+    // Puerta principal de ingreso fija en el Nivel 2
+    const originNodeId = 'N-B-ENTRADA';
     const resolved = globalNavigationEngine.resolve(selectedRoom.id);
-    const destNodeId = resolved.ubicacion_resuelta?.nodo_acceso_id || 'N-A204';
+    const destNodeId = resolved.ubicacion_resuelta?.nodo_acceso_id || 'N-B202';
     return globalNavigationEngine.calculateRouteByNodes(originNodeId, destNodeId, {
       wheelchair: preferences?.accesible ?? false,
     });
-  }, [piso, selectedRoom.id, preferences.accesible]);
+  }, [selectedRoom.id, preferences.accesible]);
 
   const estimatedMeters = routeCalculation?.distancia_total_m ?? 28;
   const estimatedSeconds = routeCalculation?.tiempo_total_s ?? 24;
@@ -75,31 +77,31 @@ export default function Croquis2DScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={tw`pb-4 gap-3`}
       >
-        {/* Selector de Campus y Pabellón */}
+        {/* Selector de Campus y Pabellón B */}
         <TouchableOpacity
           activeOpacity={0.85}
           style={tw`bg-white rounded-full min-h-[48px] px-4 flex-row items-center justify-between shadow-sm`}
         >
           <Text style={tw`text-[14px] font-medium text-[#0E1B2C]`}>
-            Campus Central · Pabellón A
+            Campus Central · Pabellón B (Edificio B)
           </Text>
           <ChevronDownIcon size={20} color="#566579" />
         </TouchableOpacity>
 
-        {/* Selector de Pisos */}
+        {/* Selector de Pisos (Nivel 1 abajo, Nivel 2 entrada, Nivel 3 arriba) */}
         <View style={tw`flex-row gap-2`}>
           <Chip
-            label="Piso 1"
+            label="Nivel 1 (Abajo)"
             selected={piso === '1'}
             onPress={() => handlePisoChange('1')}
           />
           <Chip
-            label="Piso 2"
+            label="Nivel 2 (Entrada)"
             selected={piso === '2'}
             onPress={() => handlePisoChange('2')}
           />
           <Chip
-            label="Piso 3"
+            label="Nivel 3 (Arriba)"
             selected={piso === '3'}
             onPress={() => handlePisoChange('3')}
           />
@@ -114,12 +116,12 @@ export default function Croquis2DScreen() {
           />
           <Chip
             variant={filtro === 'labs' ? 'tn' : 'default'}
-            label={piso === '1' ? 'Servicios' : 'Laboratorios (3)'}
+            label="Servicios & Escaleras"
             onPress={() => setFiltro('labs')}
           />
           <Chip
             variant={filtro === 'aulas' ? 'tn' : 'default'}
-            label="Aulas"
+            label="Aulas B202-B209"
             onPress={() => setFiltro('aulas')}
           />
         </View>
@@ -127,7 +129,8 @@ export default function Croquis2DScreen() {
         {/* Tarjeta con Croquis 2D SVG Interactivo conectado al Grafo */}
         <Card variant="white" className="p-3 items-center shadow-sm">
           <InteractiveFloorMap
-            floorNumber={piso === '1' ? 1 : 2}
+            building="B"
+            floorNumber={piso === '1' ? 1 : piso === '3' ? 3 : 2}
             selectedRoomId={selectedRoom.id}
             onSelectRoom={(id, name) => setSelectedRoom({ id, name })}
           />

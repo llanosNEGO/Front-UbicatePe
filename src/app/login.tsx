@@ -8,6 +8,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useApp } from '../context/AppContext';
 import tw from '../theme/tailwind';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -22,6 +23,7 @@ import {
 
 export default function LoginScreen() {
   const router = useRouter();
+  const { setIsAuthenticated } = useApp();
   const [role, setRole] = useState<'estudiante' | 'visitante'>('estudiante');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -31,11 +33,13 @@ export default function LoginScreen() {
     setLoading(true);
     setTimeout(() => {
       setLoading(false);
+      setIsAuthenticated?.(true);
       router.replace('/(tabs)');
     }, 400);
   };
 
   const handleGuest = () => {
+    setIsAuthenticated?.(true);
     router.replace('/(tabs)');
   };
 

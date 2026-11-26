@@ -19,11 +19,11 @@ export default function RootLayout() {
           }}
         >
           <Stack.Screen
-            name="(tabs)"
+            name="login"
             options={{ headerShown: false }}
           />
           <Stack.Screen
-            name="login"
+            name="(tabs)"
             options={{ headerShown: false }}
           />
           <Stack.Screen

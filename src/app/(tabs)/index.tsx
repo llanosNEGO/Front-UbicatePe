@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -18,7 +18,6 @@ import { Ubicacion, RouteResult } from '../../core/graph/types';
 import { useApp } from '../../context/AppContext';
 import {
   MapPinIcon,
-  BookmarkIcon,
   SearchIcon,
   MicIcon,
   SendIcon,
@@ -39,21 +38,125 @@ export default function AsistenteInicioScreen() {
   const router = useRouter();
   const { preferences, addHistoryEntry } = useApp();
   const [query, setQuery] = useState('');
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: '1',
-      sender: 'user',
-      text: '¿Cómo llego al Laboratorio de Redes?',
-    },
-    {
-      id: '2',
-      sender: 'bot',
-      text: 'Ruta óptima calculada:\nLaboratorio de Cómputo 4 (A-204) · Pabellón A, Piso 2.',
-      status: 'FOUND',
-      ubicacion: globalNavigationEngine.getLocationById('u-a204'),
-      ruta: globalNavigationEngine.calculateRouteByNodes('N-ENTRADA', 'N-A204') || undefined,
-    },
-  ]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+
+  // Filtros de navegación para escalar a decenas/cientos de ambientes sin colapso
+  const [filtroPabellon, setFiltroPabellon] = useState<'todos' | 'pab-b' | 'pab-a'>('todos');
+  const [filtroNivel, setFiltroNivel] = useState<'todos' | '1' | '2' | '3'>('todos');
+  const [filtroTipo, setFiltroTipo] = useState<'todos' | 'aula' | 'bano' | 'otros'>('todos');
+  const [busquedaLista, setBusquedaLista] = useState<string>('');
+
+  // Ubicación inicial fija del usuario (Entrada Principal del Edificio B - Nivel 2)
+  const origenUsuario = useMemo(() => {
+    return {
+      nodeId: 'N-B-ENTRADA',
+      nombre: 'Entrada Principal',
+      referencia: 'Puerta principal de ingreso · Edificio B (Nivel 2)',
+      nivel: 'Pabellón B · Nivel 2',
+    };
+  }, []);
+
+  // Rutas reales disponibles calculadas dinámicamente desde Entrada Principal hacia el catálogo
+  const allRoutes = useMemo(() => {
+    const ubicaciones = globalNavigationEngine.getLocations();
+    return ubicaciones
+      .map((u) => {
+        const ruta =
+          globalNavigationEngine.calculateRouteByNodes('N-B-ENTRADA', u.nodo_acceso_id, {
+            wheelchair: preferences?.accesible ?? false,
+          }) ||
+          globalNavigationEngine.calculateRouteByNodes('N-ENTRADA', u.nodo_acceso_id, {
+            wheelchair: preferences?.accesible ?? false,
+          });
+        if (!ruta) return null;
+
+        const isEdificioB =
+          u.codigo.startsWith('B-') ||
+          u.codigo.startsWith('SSHH-M') ||
+          u.codigo.startsWith('SSHH-H') ||
+          u.nivel_id?.startsWith('pab-b');
+
+        let pabellonId: 'pab-b' | 'pab-a' = isEdificioB ? 'pab-b' : 'pab-a';
+        let pabellonNombre = isEdificioB ? 'Pabellón B' : 'Pabellón A';
+        let nivelNumero: '1' | '2' | '3' = '1';
+        let nivelNombre = 'Piso 1';
+
+        if (u.nivel_id === 'pab-b-n2') {
+          nivelNumero = '2';
+          nivelNombre = 'Pabellón B · Nivel 2 (Entrada)';
+        } else if (u.nivel_id === 'pab-b-n1') {
+          nivelNumero = '1';
+          nivelNombre = 'Pabellón B · Nivel 1 (Abajo)';
+        } else if (u.nivel_id === 'pab-b-n3') {
+          nivelNumero = '3';
+          nivelNombre = 'Pabellón B · Nivel 3 (Arriba)';
+        } else if (u.nivel_id === 'pab-a-n2') {
+          nivelNumero = '2';
+          nivelNombre = 'Pabellón A · Piso 2';
+        } else {
+          nivelNumero = '1';
+          nivelNombre = 'Pabellón A · Piso 1';
+        }
+
+        return {
+          id: u.id,
+          codigo: u.codigo,
+          nombre: u.nombre,
+          pabellonId,
+          pabellonNombre,
+          nivelNumero,
+          nivelNombre,
+          tipo: u.tipo,
+          isEdificioB,
+          ruta,
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null)
+      .sort((a, b) => (b.isEdificioB ? 1 : 0) - (a.isEdificioB ? 1 : 0));
+  }, [preferences?.accesible]);
+
+  // Filtro reactivo multidimensional para evitar colapso de información
+  const filteredRoutes = useMemo(() => {
+    return allRoutes.filter((item) => {
+      // 1. Filtro por Pabellón
+      if (filtroPabellon !== 'todos' && item.pabellonId !== filtroPabellon) {
+        return false;
+      }
+      // 2. Filtro por Nivel
+      if (filtroNivel !== 'todos' && item.nivelNumero !== filtroNivel) {
+        return false;
+      }
+      // 3. Filtro por Tipo de Ambiente
+      if (filtroTipo !== 'todos') {
+        if (filtroTipo === 'aula' && item.tipo !== 'aula') return false;
+        if (filtroTipo === 'bano' && item.tipo !== 'bano') return false;
+        if (filtroTipo === 'otros' && (item.tipo === 'aula' || item.tipo === 'bano')) return false;
+      }
+      // 4. Búsqueda instantánea en la lista
+      if (busquedaLista.trim()) {
+        const q = busquedaLista.toLowerCase().trim();
+        const matches =
+          item.nombre.toLowerCase().includes(q) ||
+          item.codigo.toLowerCase().includes(q) ||
+          item.nivelNombre.toLowerCase().includes(q);
+        if (!matches) return false;
+      }
+      return true;
+    });
+  }, [allRoutes, filtroPabellon, filtroNivel, filtroTipo, busquedaLista]);
+
+  const hasActiveFilters =
+    filtroPabellon !== 'todos' ||
+    filtroNivel !== 'todos' ||
+    filtroTipo !== 'todos' ||
+    busquedaLista.trim().length > 0;
+
+  const resetFilters = () => {
+    setFiltroPabellon('todos');
+    setFiltroNivel('todos');
+    setFiltroTipo('todos');
+    setBusquedaLista('');
+  };
 
   const handleSend = (textToSend?: string) => {
     const text = (textToSend || query).trim();
@@ -69,7 +172,8 @@ export default function AsistenteInicioScreen() {
     let botReply: ChatMessage;
     if (resolution.status === 'FOUND' && resolution.ubicacion_resuelta) {
       const u = resolution.ubicacion_resuelta;
-      const ruta = globalNavigationEngine.calculateRouteByNodes('N-ENTRADA', u.nodo_acceso_id, {
+      const originId = u.id.startsWith('u-b') ? 'N-B-ENTRADA' : 'N-ENTRADA';
+      const ruta = globalNavigationEngine.calculateRouteByNodes(originId, u.nodo_acceso_id, {
         wheelchair: preferences?.accesible ?? false,
       });
       const metros = ruta?.distancia_total_m ?? 35;
@@ -160,143 +264,297 @@ export default function AsistenteInicioScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={tw`pb-4 gap-3`}
         >
-          {/* Destinos Frecuentes */}
-          <Text style={tw`text-[13px] font-semibold text-[#566579] mt-2`}>
-            Destinos frecuentes
-          </Text>
-          <View style={tw`flex-row gap-3`}>
-            {/* Card 1 */}
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={() => handleSend('A-204')}
-              style={tw`flex-1 bg-white rounded-[22px] p-3.5 flex-col gap-2 shadow-sm`}
+          {/* Ubicación Inicial Fija del Usuario */}
+          <View
+            style={tw`bg-white rounded-[22px] p-4 flex-row items-center gap-3.5 shadow-sm border border-[#E6ECF2]`}
+          >
+            <View
+              style={tw`w-11 h-11 rounded-full bg-[#0E1B2C] items-center justify-center`}
             >
-              <View
-                style={tw`w-10 h-10 rounded-full bg-[#D5F5F0] items-center justify-center`}
-              >
-                <MapPinIcon size={20} color="#0B6E62" />
-              </View>
-              <Text style={tw`text-[14px] font-semibold text-[#0E1B2C]`}>
-                Lab. Cómputo 4
+              <MapPinIcon size={22} color="#1FC8B2" />
+            </View>
+            <View style={tw`flex-1`}>
+              <Text style={tw`text-[11px] font-bold text-[#0B6E62] uppercase tracking-wider`}>
+                Ubicación inicial fijada
+              </Text>
+              <Text style={tw`text-[16px] font-bold text-[#0E1B2C]`}>
+                {origenUsuario.nombre}
               </Text>
               <Text style={tw`text-[12px] text-[#566579]`}>
-                Pabellón A · Piso 2
+                {origenUsuario.nivel} · {origenUsuario.referencia}
               </Text>
-            </TouchableOpacity>
+            </View>
+            <Chip variant="tn" label="Origen" />
+          </View>
 
-            {/* Card 2 */}
-            <TouchableOpacity
-              activeOpacity={0.85}
-              onPress={() => handleSend('biblioteca')}
-              style={tw`flex-1 bg-white rounded-[22px] p-3.5 flex-col gap-2 shadow-sm`}
-            >
-              <View
-                style={tw`w-10 h-10 rounded-full bg-[#D5F5F0] items-center justify-center`}
-              >
-                <BookmarkIcon size={20} color="#0B6E62" />
+          {/* Rutas Disponibles iniciales con Filtros de Pabellón y Nivel */}
+          {messages.length === 0 && (
+            <View style={tw`gap-3 mt-2`}>
+              {/* Encabezado y Contador */}
+              <View style={tw`flex-row items-center justify-between`}>
+                <Text style={tw`text-[13px] font-semibold text-[#566579]`}>
+                  Rutas disponibles desde Entrada Principal
+                </Text>
+                <View style={tw`flex-row items-center gap-1.5`}>
+                  <Text style={tw`text-[11px] text-[#0B6E62] font-bold`}>
+                    {filteredRoutes.length} de {allRoutes.length} destinos
+                  </Text>
+                  {hasActiveFilters && (
+                    <TouchableOpacity activeOpacity={0.7} onPress={resetFilters}>
+                      <Text style={tw`text-[11px] text-[#C2321E] underline font-medium ml-1`}>
+                        Limpiar
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
               </View>
-              <Text style={tw`text-[14px] font-semibold text-[#0E1B2C]`}>
-                Biblioteca Central
-              </Text>
-              <Text style={tw`text-[12px] text-[#566579]`}>
-                Edificio principal · Piso 1
-              </Text>
-            </TouchableOpacity>
-          </View>
 
-          {/* Rutas Rápidas */}
-          <Text style={tw`text-[13px] font-semibold text-[#566579] mt-1`}>
-            Tus rutas rápidas
-          </Text>
-          <View style={tw`flex-row gap-2`}>
-            <Chip
-              label="Aula A-101"
-              onPress={() => handleSend('A-101')}
-            />
-            <Chip
-              label="Cafetería Central"
-              onPress={() => handleSend('cafeteria')}
-            />
-            <Chip
-              label="Baños"
-              onPress={() => handleSend('bano')}
-            />
-          </View>
+              {/* Panel de Filtros para evitar sobrecarga de información al escalar el campus */}
+              <View style={tw`bg-white rounded-[18px] p-3 gap-2.5 shadow-sm border border-[#E6ECF2]`}>
+                {/* 1. Selector de Pabellón */}
+                <View style={tw`gap-1`}>
+                  <Text style={tw`text-[10px] font-bold text-[#566579] uppercase tracking-wider`}>
+                    Pabellón / Edificio
+                  </Text>
+                  <View style={tw`flex-row gap-1.5 flex-wrap`}>
+                    <Chip
+                      variant={filtroPabellon === 'todos' ? 'tn' : 'default'}
+                      label="Todos"
+                      onPress={() => setFiltroPabellon('todos')}
+                    />
+                    <Chip
+                      variant={filtroPabellon === 'pab-b' ? 'tn' : 'default'}
+                      label="Pabellón B (Central)"
+                      onPress={() => setFiltroPabellon('pab-b')}
+                    />
+                    <Chip
+                      variant={filtroPabellon === 'pab-a' ? 'tn' : 'default'}
+                      label="Pabellón A"
+                      onPress={() => setFiltroPabellon('pab-a')}
+                    />
+                  </View>
+                </View>
 
-          {/* Flujo Conversacional */}
-          <View style={tw`gap-3 my-2`}>
-            {messages.map((msg) =>
-              msg.sender === 'user' ? (
-                <View
-                  key={msg.id}
-                  style={tw`self-end bg-[#0E1B2C] rounded-[22px] rounded-br-[6px] px-4 py-3 max-w-[85%]`}
-                >
-                  <Text style={tw`text-white text-[14px]`}>{msg.text}</Text>
+                {/* 2. Selector de Nivel / Piso */}
+                <View style={tw`gap-1`}>
+                  <Text style={tw`text-[10px] font-bold text-[#566579] uppercase tracking-wider`}>
+                    Nivel / Piso
+                  </Text>
+                  <View style={tw`flex-row gap-1.5 flex-wrap`}>
+                    <Chip
+                      variant={filtroNivel === 'todos' ? 'tn' : 'default'}
+                      label="Todos los pisos"
+                      onPress={() => setFiltroNivel('todos')}
+                    />
+                    <Chip
+                      variant={filtroNivel === '2' ? 'tn' : 'default'}
+                      label="Nivel 2 (Entrada)"
+                      onPress={() => setFiltroNivel('2')}
+                    />
+                    <Chip
+                      variant={filtroNivel === '1' ? 'tn' : 'default'}
+                      label="Nivel 1 (Abajo)"
+                      onPress={() => setFiltroNivel('1')}
+                    />
+                    <Chip
+                      variant={filtroNivel === '3' ? 'tn' : 'default'}
+                      label="Nivel 3 (Arriba)"
+                      onPress={() => setFiltroNivel('3')}
+                    />
+                  </View>
+                </View>
+
+                {/* 3. Selector de Categoría */}
+                <View style={tw`gap-1`}>
+                  <Text style={tw`text-[10px] font-bold text-[#566579] uppercase tracking-wider`}>
+                    Tipo de ambiente
+                  </Text>
+                  <View style={tw`flex-row gap-1.5 flex-wrap`}>
+                    <Chip
+                      variant={filtroTipo === 'todos' ? 'tn' : 'default'}
+                      label="Todos"
+                      onPress={() => setFiltroTipo('todos')}
+                    />
+                    <Chip
+                      variant={filtroTipo === 'aula' ? 'tn' : 'default'}
+                      label="Aulas"
+                      onPress={() => setFiltroTipo('aula')}
+                    />
+                    <Chip
+                      variant={filtroTipo === 'bano' ? 'tn' : 'default'}
+                      label="Baños / SSHH"
+                      onPress={() => setFiltroTipo('bano')}
+                    />
+                    <Chip
+                      variant={filtroTipo === 'otros' ? 'tn' : 'default'}
+                      label="Otros"
+                      onPress={() => setFiltroTipo('otros')}
+                    />
+                  </View>
+                </View>
+              </View>
+
+              {/* Lista de Rutas Filtradas */}
+              {filteredRoutes.length === 0 ? (
+                <View style={tw`bg-white rounded-[20px] p-5 items-center justify-center gap-2 shadow-sm`}>
+                  <Text style={tw`text-[14px] font-semibold text-[#0E1B2C] text-center`}>
+                    No se encontraron rutas con los filtros seleccionados
+                  </Text>
+                  <Text style={tw`text-[12px] text-[#566579] text-center mb-1`}>
+                    Prueba cambiando el pabellón, nivel o categoría.
+                  </Text>
+                  <TouchableOpacity
+                    activeOpacity={0.8}
+                    onPress={resetFilters}
+                    style={tw`px-4 py-2 bg-[#0E1B2C] rounded-full`}
+                  >
+                    <Text style={tw`text-[12px] font-bold text-[#1FC8B2]`}>
+                      Restablecer filtros
+                    </Text>
+                  </TouchableOpacity>
                 </View>
               ) : (
-                <View
-                  key={msg.id}
-                  style={tw`self-start bg-white rounded-[22px] rounded-bl-[6px] p-4 max-w-[90%] shadow-sm`}
-                >
-                  <Text
-                    style={tw`text-[14px] text-[#0E1B2C] leading-5 font-normal`}
+                filteredRoutes.map((item) => (
+                  <TouchableOpacity
+                    key={item.id}
+                    activeOpacity={0.8}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/guiado',
+                        params: {
+                          destinoId: item.id,
+                          origenNodeId: 'N-ENTRADA',
+                        },
+                      })
+                    }
+                    style={tw`bg-white rounded-[20px] p-3.5 flex-row items-center justify-between shadow-sm`}
                   >
-                    {msg.text}
-                  </Text>
-
-                  {/* 1. Prevention: Handle Ambiguity with interactive chips */}
-                  {msg.status === 'AMBIGUOUS' && msg.candidatos && (
-                    <View style={tw`flex-row flex-wrap gap-2 mt-3`}>
-                      {msg.candidatos.map((c) => (
-                        <Chip
-                          key={c.ubicacion.id}
-                          variant="tn"
-                          label={`${c.ubicacion.nombre} (${c.ubicacion.codigo})`}
-                          onPress={() => handleSelectCandidate(c.ubicacion)}
-                        />
-                      ))}
-                    </View>
-                  )}
-
-                  {/* Route action card when destination is resolved */}
-                  {msg.status === 'FOUND' && msg.ubicacion && (
-                    <View style={tw`mt-3 gap-2`}>
-                      {msg.ruta && (
-                        <View style={tw`flex-row gap-2 items-center mb-1`}>
-                          <Chip
-                            variant="tn"
-                            label={`${msg.ruta.distancia_total_m} m`}
-                          />
-                          <Chip
-                            variant="default"
-                            label={`${msg.ruta.pasos.length} tramos`}
-                          />
-                          {msg.ruta.requiere_cambio_piso && (
-                            <Chip variant="default" label="Cambio de piso" />
-                          )}
+                    <View style={tw`flex-row items-center gap-3 flex-1 mr-2`}>
+                      <View
+                        style={tw`w-10 h-10 rounded-full bg-[#D5F5F0] items-center justify-center`}
+                      >
+                        <NavigationIcon size={18} color="#0B6E62" />
+                      </View>
+                      <View style={tw`flex-1`}>
+                        <View style={tw`flex-row items-center gap-1 flex-wrap`}>
+                          <Text style={tw`text-[11px] font-bold text-[#566579]`}>
+                            Entrada Principal ➔
+                          </Text>
+                          <Text style={tw`text-[14px] font-bold text-[#0E1B2C]`}>
+                            {item.nombre} ({item.codigo})
+                          </Text>
                         </View>
-                      )}
-
-                      <Button
-                        title="Iniciar guiado en vivo"
-                        variant="tq"
-                        icon={<NavigationIcon size={18} color="#0E1B2C" />}
-                        onPress={() =>
-                          router.push({
-                            pathname: '/guiado',
-                            params: {
-                              destinoId: msg.ubicacion?.id,
-                              origenNodeId: 'N-ENTRADA',
-                            },
-                          })
-                        }
-                      />
+                        <Text style={tw`text-[12px] text-[#566579] mt-0.5`}>
+                          {item.nivelNombre} · {item.ruta.pasos.length} tramos
+                        </Text>
+                      </View>
                     </View>
-                  )}
-                </View>
-              )
-            )}
-          </View>
+                    <View style={tw`items-end gap-1`}>
+                      <Chip
+                        variant="tn"
+                        label={`${item.ruta.distancia_total_m} m · ~${Math.ceil(item.ruta.tiempo_total_s / 60)} min`}
+                      />
+                      {item.ruta.requiere_cambio_piso && (
+                        <Text style={tw`text-[10px] text-[#C2321E] font-medium`}>
+                          Cambio de piso
+                        </Text>
+                      )}
+                    </View>
+                  </TouchableOpacity>
+                ))
+              )}
+            </View>
+          )}
+
+          {/* Flujo Conversacional Dinámico (solo visible al realizar una consulta) */}
+          {messages.length > 0 && (
+            <View style={tw`gap-3 my-2`}>
+              <View style={tw`flex-row justify-between items-center mb-1`}>
+                <Text style={tw`text-[13px] font-semibold text-[#566579]`}>
+                  Consulta en curso
+                </Text>
+                <TouchableOpacity
+                  activeOpacity={0.7}
+                  onPress={() => setMessages([])}
+                >
+                  <Text style={tw`text-[12px] text-[#0B6E62] font-medium`}>
+                    Limpiar y ver rutas
+                  </Text>
+                </TouchableOpacity>
+              </View>
+              {messages.map((msg) =>
+                msg.sender === 'user' ? (
+                  <View
+                    key={msg.id}
+                    style={tw`self-end bg-[#0E1B2C] rounded-[22px] rounded-br-[6px] px-4 py-3 max-w-[85%]`}
+                  >
+                    <Text style={tw`text-white text-[14px]`}>{msg.text}</Text>
+                  </View>
+                ) : (
+                  <View
+                    key={msg.id}
+                    style={tw`self-start bg-white rounded-[22px] rounded-bl-[6px] p-4 max-w-[90%] shadow-sm`}
+                  >
+                    <Text
+                      style={tw`text-[14px] text-[#0E1B2C] leading-5 font-normal`}
+                    >
+                      {msg.text}
+                    </Text>
+
+                    {/* 1. Prevention: Handle Ambiguity with interactive chips */}
+                    {msg.status === 'AMBIGUOUS' && msg.candidatos && (
+                      <View style={tw`flex-row flex-wrap gap-2 mt-3`}>
+                        {msg.candidatos.map((c) => (
+                          <Chip
+                            key={c.ubicacion.id}
+                            variant="tn"
+                            label={`${c.ubicacion.nombre} (${c.ubicacion.codigo})`}
+                            onPress={() => handleSelectCandidate(c.ubicacion)}
+                          />
+                        ))}
+                      </View>
+                    )}
+
+                    {/* Route action card when destination is resolved */}
+                    {msg.status === 'FOUND' && msg.ubicacion && (
+                      <View style={tw`mt-3 gap-2`}>
+                        {msg.ruta && (
+                          <View style={tw`flex-row gap-2 items-center mb-1`}>
+                            <Chip
+                              variant="tn"
+                              label={`${msg.ruta.distancia_total_m} m`}
+                            />
+                            <Chip
+                              variant="default"
+                              label={`${msg.ruta.pasos.length} tramos`}
+                            />
+                            {msg.ruta.requiere_cambio_piso && (
+                              <Chip variant="default" label="Cambio de piso" />
+                            )}
+                          </View>
+                        )}
+
+                        <Button
+                          title="Iniciar guiado en vivo"
+                          variant="tq"
+                          icon={<NavigationIcon size={18} color="#0E1B2C" />}
+                          onPress={() =>
+                            router.push({
+                              pathname: '/guiado',
+                              params: {
+                                destinoId: msg.ubicacion?.id,
+                                origenNodeId: 'N-ENTRADA',
+                              },
+                            })
+                          }
+                        />
+                      </View>
+                    )}
+                  </View>
+                )
+              )}
+            </View>
+          )}
         </ScrollView>
 
         {/* Input para consulta en lenguaje natural */}

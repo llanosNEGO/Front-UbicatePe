@@ -15,6 +15,8 @@ interface AppContextType {
   clearHistory: () => Promise<void>;
   isSyncing: boolean;
   checkCampusUpdates: () => Promise<boolean>;
+  isAuthenticated: boolean;
+  setIsAuthenticated: (val: boolean) => void;
 }
 
 const AppContext = createContext<AppContextType | null>(null);
@@ -25,6 +27,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [favorites, setFavorites] = useState<UbicacionCard[]>([]);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
 
   useEffect(() => {
     (async () => {
@@ -108,6 +111,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         clearHistory,
         isSyncing,
         checkCampusUpdates,
+        isAuthenticated,
+        setIsAuthenticated,
       }}
     >
       {children}

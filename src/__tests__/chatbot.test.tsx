@@ -44,18 +44,56 @@ describe('Chatbot & Guided Navigation Integration', () => {
     cleanup();
   });
 
-  it('renders chatbot initial state with welcome header and destinations', async () => {
+  it('renders chatbot initial state with welcome header, destinations and available routes (no static chat)', async () => {
     await render(<AsistenteInicioScreen />);
     expect(screen.getByText('¡Hola, Mateo!')).toBeTruthy();
-    expect(screen.getByText('Destinos frecuentes')).toBeTruthy();
-    expect(screen.getByText('Tus rutas rápidas')).toBeTruthy();
+    expect(screen.getByText('Ubicación inicial fijada')).toBeTruthy();
+    expect(screen.getByText('Entrada Principal')).toBeTruthy();
+    expect(screen.getByText('Rutas disponibles desde Entrada Principal')).toBeTruthy();
+    expect(screen.getAllByText(/Entrada Principal ➔/).length).toBeGreaterThan(0);
+    expect(screen.queryByText('¿Cómo llego al Laboratorio de Redes?')).toBeNull();
+    expect(screen.queryByText('Destinos frecuentes')).toBeNull();
+    expect(screen.queryByText('Tus rutas rápidas')).toBeNull();
+  });
+
+  it('filters available routes dynamically by pavilion, level and category', async () => {
+    await render(<AsistenteInicioScreen />);
+    
+    // Filter by Pabellón B
+    const pabBFilter = screen.getByText('Pabellón B (Central)');
+    await act(async () => {
+      fireEvent.press(pabBFilter);
+    });
+    expect(screen.getByText(/Aula B-202 \(B-202\)/)).toBeTruthy();
+    expect(screen.queryByText(/Aula A-101 \(A-101\)/)).toBeNull();
+
+    // Filter by Baños / SSHH
+    const banoFilter = screen.getByText('Baños / SSHH');
+    await act(async () => {
+      fireEvent.press(banoFilter);
+    });
+    expect(screen.getByText(/Servicios Higiénicos Mujeres \(SSHH-M-2\)/)).toBeTruthy();
+    expect(screen.queryByText(/Aula B-202 \(B-202\)/)).toBeNull();
+
+    // Clear filters
+    const clearBtn = screen.getByText('Limpiar');
+    await act(async () => {
+      fireEvent.press(clearBtn);
+    });
+    expect(screen.getByText(/Aula B-202 \(B-202\)/)).toBeTruthy();
+    expect(screen.getByText(/Aula A-101 \(A-101\)/)).toBeTruthy();
   });
 
   it('processes natural language query and displays calculated route metrics', async () => {
     await render(<AsistenteInicioScreen />);
-    const quickChip = screen.getByText('Aula A-101');
+    const input = screen.getByPlaceholderText('Escribe un aula, laboratorio o servicio...');
+    const sendBtn = screen.getByTestId('send-button');
+
     await act(async () => {
-      fireEvent.press(quickChip);
+      fireEvent.changeText(input, 'A-101');
+    });
+    await act(async () => {
+      fireEvent.press(sendBtn);
     });
 
     expect(await screen.findByText(/Aula A-101 \(A-101\)/)).toBeTruthy();
@@ -64,12 +102,17 @@ describe('Chatbot & Guided Navigation Integration', () => {
 
   it('handles ambiguity by displaying candidate chips for generic queries like "baño"', async () => {
     await render(<AsistenteInicioScreen />);
-    const banoChip = screen.getByText('Baños');
+    const input = screen.getByPlaceholderText('Escribe un aula, laboratorio o servicio...');
+    const sendBtn = screen.getByTestId('send-button');
+
     await act(async () => {
-      fireEvent.press(banoChip);
+      fireEvent.changeText(input, 'baño');
+    });
+    await act(async () => {
+      fireEvent.press(sendBtn);
     });
 
-    expect(await screen.findByText(/Encontré varias ubicaciones para "bano"/)).toBeTruthy();
+    expect(await screen.findByText(/Encontré varias ubicaciones para "baño"/)).toBeTruthy();
     expect(screen.getByText(/Servicios Higiénicos Piso 1/)).toBeTruthy();
     expect(screen.getByText(/Servicios Higiénicos Piso 2/)).toBeTruthy();
   });

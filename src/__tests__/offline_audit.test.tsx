@@ -108,7 +108,7 @@ describe('Offline Mode & Consultation Audit History', () => {
   describe('ModoOfflineScreen', () => {
     it('renders real campus topology metadata from local navigation engine', async () => {
       await render(<ModoOfflineScreen />);
-      expect(screen.getByText(/Campus Universitario Central/)).toBeTruthy();
+      expect(screen.getByText(/Campus Universitario/)).toBeTruthy();
       expect(screen.getByText(/Topología local activa/)).toBeTruthy();
       expect(screen.getByText(/Pabellón A \(Facultad de Ingeniería\)/)).toBeTruthy();
     });
