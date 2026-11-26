@@ -6,7 +6,7 @@ import { Button } from '../components/ui/Button';
 import { Chip } from '../components/ui/Chip';
 import { Card } from '../components/ui/Card';
 import { BottomNavBar } from '../components/ui/BottomNavBar';
-import { InteractiveFloorMap } from '../components/map/InteractiveFloorMap';
+import { GeoJsonIndoorMap } from '../components/map/GeoJsonIndoorMap';
 import { globalNavigationEngine } from '../core/navigation/NavigationEngine';
 import { useApp } from '../context/AppContext';
 import {
@@ -29,7 +29,7 @@ export default function Croquis2DScreen() {
   const handlePisoChange = (newPiso: '1' | '2' | '3') => {
     setPiso(newPiso);
     if (newPiso === '1') {
-      setSelectedRoom({ id: 'B-101', name: 'Nivel 1 - Piso Inferior' });
+      setSelectedRoom({ id: 'B-102', name: 'Aula B-102' });
     } else if (newPiso === '2') {
       setSelectedRoom({ id: 'B-202', name: 'Aula B-202' });
     } else {
@@ -126,10 +126,9 @@ export default function Croquis2DScreen() {
           />
         </View>
 
-        {/* Tarjeta con Croquis 2D SVG Interactivo conectado al Grafo */}
+        {/* Tarjeta con Croquis Indoor GeoJSON 2.5D conectado al Grafo */}
         <Card variant="white" className="p-3 items-center shadow-sm">
-          <InteractiveFloorMap
-            building="B"
+          <GeoJsonIndoorMap
             floorNumber={piso === '1' ? 1 : piso === '3' ? 3 : 2}
             selectedRoomId={selectedRoom.id}
             onSelectRoom={(id, name) => setSelectedRoom({ id, name })}

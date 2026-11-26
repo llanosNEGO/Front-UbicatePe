@@ -62,6 +62,41 @@ const PAB_B_NIVEL_2_ROOMS: RoomItem[] = [
   { id: 'B-209', name: 'Aula B-209', x: 170, y: 50, width: 54, height: 52, textX: 197, textY: 77, pinX: 197, pinY: 110, tipo: 'aula' },
 ];
 
+// -----------------------------------------------------------------------------------
+// PABELLÓN B (EDIFICIO B) - NIVEL 1 (Primer Nivel / Piso Inferior)
+// - Espacio grande de entrada que conecta: ascensor, escalera, aula B-102, pasadizo
+//   principal y puerta de acceso general de la universidad.
+// - Siguiendo a la derecha: Pasadizo 1 con Consultorio 1 en la puerta de entrada -> Aula B-103.
+// - Siguiendo a la derecha: Pasadizo 2 con Consultorio 2 -> Aula B-104.
+// - Al frente del pasadizo 1 (ala norte): Salón Recreativo Universitario.
+// - Siguiendo después de B-104: Escalera a la derecha que conecta con Nivel 2.
+// - Al lado de la escalera: Servicio de hombres y pegado a su derecha servicio de mujeres.
+// - A la derecha de mujeres y antes del salón recreativo: Auditorio Universitario.
+// -----------------------------------------------------------------------------------
+const PAB_B_NIVEL_1_ROOMS: RoomItem[] = [
+  // 1. Núcleo Vertical y Hall de Entrada (Ala Sur)
+  { id: 'ASC-B1', name: 'Ascensor Principal Nivel 1', x: 68, y: 220, width: 44, height: 52, textX: 90, textY: 246, pinX: 90, pinY: 205, tipo: 'ascensor', sublabel: 'Ascensor' },
+  { id: 'ESC-B1', name: 'Escaleras Principales Nivel 1', x: 114, y: 220, width: 44, height: 52, textX: 136, textY: 246, pinX: 136, pinY: 205, tipo: 'escalera', sublabel: 'Escalera' },
+  { id: 'B-102', name: 'Aula B-102', x: 160, y: 220, width: 52, height: 52, textX: 186, textY: 246, pinX: 186, pinY: 205, tipo: 'aula' },
+
+  // 2. Pasadizo pequeño 1: Consultorio 1 y Aula B-103
+  { id: 'CONS-1', name: 'Consultorio Médico 1 (Tópico)', x: 216, y: 220, width: 48, height: 52, textX: 240, textY: 246, pinX: 240, pinY: 205, tipo: 'laboratorio', sublabel: 'Tópico' },
+  { id: 'B-103', name: 'Aula B-103', x: 268, y: 220, width: 52, height: 52, textX: 294, textY: 246, pinX: 294, pinY: 205, tipo: 'aula' },
+
+  // 3. Pasadizo pequeño 2: Consultorio 2 y Aula B-104
+  { id: 'CONS-2', name: 'Consultorio Académico 2', x: 324, y: 220, width: 48, height: 52, textX: 348, textY: 246, pinX: 348, pinY: 205, tipo: 'laboratorio', sublabel: 'Psicología' },
+  { id: 'B-104', name: 'Aula B-104', x: 376, y: 220, width: 52, height: 52, textX: 402, textY: 246, pinX: 402, pinY: 205, tipo: 'aula' },
+
+  // 4. Escalera derecha conectora con Nivel 2
+  { id: 'ESC-CARACOL-1', name: 'Escaleras a Nivel 2', x: 396, y: 136, width: 48, height: 46, textX: 420, textY: 161, pinX: 420, pinY: 158, tipo: 'escalera', sublabel: 'Sube N2' },
+
+  // 5. Ala Norte: Salón Recreativo, Auditorio, SSHH Hombres, SSHH Mujeres
+  { id: 'REC-1', name: 'Salón Recreativo Universitario', x: 44, y: 50, width: 92, height: 52, textX: 90, textY: 77, pinX: 90, pinY: 110, tipo: 'laboratorio', sublabel: 'Recreativo' },
+  { id: 'AUD-1', name: 'Auditorio Universitario Pabellón B', x: 142, y: 50, width: 104, height: 52, textX: 194, textY: 77, pinX: 194, pinY: 110, tipo: 'laboratorio', sublabel: 'Auditorio' },
+  { id: 'SSHH-H-1', name: 'Servicios Higiénicos Hombres N1', x: 254, y: 50, width: 62, height: 52, textX: 285, textY: 77, pinX: 285, pinY: 110, tipo: 'bano', sublabel: 'Hombres' },
+  { id: 'SSHH-M-1', name: 'Servicios Higiénicos Mujeres N1', x: 320, y: 50, width: 62, height: 52, textX: 351, textY: 77, pinX: 351, pinY: 110, tipo: 'bano', sublabel: 'Mujeres' },
+];
+
 // PABELLÓN A (Legacy para pruebas)
 const FLOOR_2_ROOMS_A: RoomItem[] = [
   { id: 'A-201', name: 'Aula A-201', x: 4, y: 4, textX: 54, textY: 46, pinX: 104, pinY: 42, tipo: 'aula' },
@@ -96,12 +131,12 @@ export const InteractiveFloorMap: React.FC<InteractiveFloorMapProps> = ({
     Math.min(screenWidth - 56, 456)
   );
 
-  // Determinar habitaciones según pabellón
+  // Determinar habitaciones según pabellón y nivel
   let currentRooms: RoomItem[];
   if (isA) {
     currentRooms = floorNumber === 1 ? FLOOR_1_ROOMS_A : FLOOR_2_ROOMS_A;
   } else {
-    currentRooms = PAB_B_NIVEL_2_ROOMS;
+    currentRooms = floorNumber === 1 ? PAB_B_NIVEL_1_ROOMS : PAB_B_NIVEL_2_ROOMS;
   }
 
   const currentRoom = currentRooms.find((r) => r.id === selectedRoomId) || currentRooms[0];
@@ -193,7 +228,7 @@ export const InteractiveFloorMap: React.FC<InteractiveFloorMapProps> = ({
   }
 
   // -------------------------------------------------------------
-  // Renderizado Vectorial Escalable: PABELLÓN B - NIVEL 2
+  // Renderizado Vectorial Escalable: PABELLÓN B - NIVELES 1 y 2
   // Geometría ajustada a viewBox "0 35 456 250" para ajuste 100% visible en 1x
   // -------------------------------------------------------------
   const vbWidth = 456;
@@ -202,23 +237,39 @@ export const InteractiveFloorMap: React.FC<InteractiveFloorMapProps> = ({
   const scaledWidth = baseWidth * zoomScale;
   const scaledHeight = (baseWidth * (vbHeight / vbWidth)) * zoomScale;
 
-  // Origen fijado: Puerta Principal del Nivel 2
+  // Origen fijado: Puerta Principal del Nivel 2 o Acceso General del Nivel 1
   const originX = 35;
   const originY = 195;
 
-  // Trazado de ruta topológica desde la entrada
+  // Trazado de ruta topológica según piso activo
   let routePath = '';
   if (currentRoom) {
-    if (currentRoom.id === 'ASC-B2' || currentRoom.id === 'ESC-B2') {
-      routePath = `M${originX} ${originY}H${currentRoom.pinX}V${currentRoom.pinY}`;
-    } else if (currentRoom.pinY > 180) {
-      // Ala sur (pegada al ascensor/escalera: B-202, B-203, B-204, B-205, SSHH-M)
-      routePath = `M${originX} ${originY}H${currentRoom.pinX}V${currentRoom.pinY}`;
-    } else if (currentRoom.id === 'ESC-CARACOL') {
-      routePath = `M${originX} ${originY}H416V158`;
+    if (floorNumber === 1) {
+      if (currentRoom.id === 'ASC-B1' || currentRoom.id === 'ESC-B1') {
+        routePath = `M${originX} ${originY}H${currentRoom.pinX}V${currentRoom.pinY}`;
+      } else if (currentRoom.pinY > 180) {
+        // Ala sur (B-102, CONS-1, B-103, CONS-2, B-104)
+        routePath = `M${originX} ${originY}H${currentRoom.pinX}V${currentRoom.pinY}`;
+      } else if (currentRoom.id === 'REC-1') {
+        routePath = `M${originX} ${originY}H90V110`;
+      } else if (currentRoom.id === 'ESC-CARACOL-1') {
+        routePath = `M${originX} ${originY}H420V158`;
+      } else {
+        // Ala norte (Auditorio, SSHH-H-1, SSHH-M-1)
+        routePath = `M${originX} ${originY}H420V110H${currentRoom.pinX}`;
+      }
     } else {
-      // Ala paralela norte: B-206, B-207, B-208, B-209, SSHH-H (vía caracol)
-      routePath = `M${originX} ${originY}H416V110H${currentRoom.pinX}`;
+      if (currentRoom.id === 'ASC-B2' || currentRoom.id === 'ESC-B2') {
+        routePath = `M${originX} ${originY}H${currentRoom.pinX}V${currentRoom.pinY}`;
+      } else if (currentRoom.pinY > 180) {
+        // Ala sur (pegada al ascensor/escalera: B-202, B-203, B-204, B-205, SSHH-M)
+        routePath = `M${originX} ${originY}H${currentRoom.pinX}V${currentRoom.pinY}`;
+      } else if (currentRoom.id === 'ESC-CARACOL') {
+        routePath = `M${originX} ${originY}H416V158`;
+      } else {
+        // Ala paralela norte: B-206, B-207, B-208, B-209, SSHH-H (vía caracol)
+        routePath = `M${originX} ${originY}H416V110H${currentRoom.pinX}`;
+      }
     }
   }
 
@@ -288,17 +339,22 @@ export const InteractiveFloorMap: React.FC<InteractiveFloorMapProps> = ({
           {/* Pasillo Principal de Ingreso y Ala Sur (y: 185..211) */}
           <Rect x={20} y={185} width={400} height={26} rx={8} fill="#F0F4F8" />
 
+          {/* Espacio amplio de entrada Nivel 1 (conecta ascensor, escalera, B-102 y acceso general) */}
+          {floorNumber === 1 && (
+            <Rect x={20} y={166} width={194} height={46} rx={10} fill="#E9EFF5" />
+          )}
+
           {/* Pasillo Vertical de Servicios y Escalera Caracol (x: 404..430) */}
           <Rect x={404} y={100} width={26} height={110} rx={8} fill="#F0F4F8" />
 
           {/* Pasillo Ala Paralela Norte (y: 100..126) */}
-          <Rect x={160} y={100} width={270} height={26} rx={8} fill="#F0F4F8" />
+          <Rect x={floorNumber === 1 ? 50 : 160} y={100} width={floorNumber === 1 ? 380 : 270} height={26} rx={8} fill="#F0F4F8" />
 
-          {/* Indicador de Puerta Principal (Ingreso Nivel 2) */}
+          {/* Indicador de Puerta Principal (Nivel 2) o Acceso General (Nivel 1) */}
           <G>
             <Rect x={8} y={175} width={26} height={42} rx={6} fill="#0E1B2C" />
-            <SvgText x={21} y={200} fontSize={10} fontWeight="800" fill="#1FC8B2" textAnchor="middle">
-              ENT
+            <SvgText x={21} y={200} fontSize={floorNumber === 1 ? 9 : 10} fontWeight="800" fill="#1FC8B2" textAnchor="middle">
+              {floorNumber === 1 ? 'ACC' : 'ENT'}
             </SvgText>
           </G>
 

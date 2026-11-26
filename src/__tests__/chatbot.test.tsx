@@ -96,8 +96,24 @@ describe('Chatbot & Guided Navigation Integration', () => {
       fireEvent.press(sendBtn);
     });
 
-    expect(await screen.findByText(/Aula A-101 \(A-101\)/)).toBeTruthy();
+    expect((await screen.findAllByText(/Aula A-101 \(A-101\)/)).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/Distancia estimada: 21 m/)).toBeTruthy();
+  });
+
+  it('correctly resolves Aula B202 to Pabellón B with summarized steps from Entrada Principal', async () => {
+    await render(<AsistenteInicioScreen />);
+    const input = screen.getByPlaceholderText('Escribe un aula, laboratorio o servicio...');
+    const sendBtn = screen.getByTestId('send-button');
+
+    await act(async () => {
+      fireEvent.changeText(input, 'Aula B202');
+    });
+    await act(async () => {
+      fireEvent.press(sendBtn);
+    });
+
+    expect(await screen.findByText(/Aula B-202 \(B-202\) · Pabellón B \(Central\) · Nivel 2 \(Entrada\)/)).toBeTruthy();
+    expect(screen.getAllByText(/Recorrido resumido desde Entrada Principal:/).length).toBeGreaterThanOrEqual(1);
   });
 
   it('handles ambiguity by displaying candidate chips for generic queries like "baño"', async () => {

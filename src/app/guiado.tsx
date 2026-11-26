@@ -6,6 +6,8 @@ import { Button } from '../components/ui/Button';
 import { Chip } from '../components/ui/Chip';
 import { Card } from '../components/ui/Card';
 import { BottomNavBar } from '../components/ui/BottomNavBar';
+import { GeoJsonIndoorMap } from '../components/map/GeoJsonIndoorMap';
+import { InteractiveFloorMap } from '../components/map/InteractiveFloorMap';
 import { globalNavigationEngine } from '../core/navigation/NavigationEngine';
 import { useApp } from '../context/AppContext';
 import {
@@ -21,19 +23,34 @@ export default function IndicacionesGuiadoScreen() {
   const params = useLocalSearchParams<{ destinoId?: string; origenNodeId?: string }>();
 
   // 2. Prevention: Recover destination and compute real route from NavigationEngine
-  const { destination, route, steps } = useMemo(() => {
+  const { destination, route, steps, isEdificioB, pabellonNombre, floorNumber } = useMemo(() => {
     const destId = params.destinoId || 'u-a204';
     const dest = globalNavigationEngine.getLocationById(destId) || globalNavigationEngine.getLocationById('u-a204')!;
-    const originNode = params.origenNodeId || 'N-ENTRADA';
+
+    const isB =
+      dest.codigo.startsWith('B-') ||
+      dest.codigo.startsWith('SSHH-M') ||
+      dest.codigo.startsWith('SSHH-H') ||
+      dest.codigo.startsWith('CONS-') ||
+      dest.codigo.startsWith('REC-') ||
+      dest.codigo.startsWith('AUD-') ||
+      dest.nivel_id?.startsWith('pab-b');
+
+    const originNode = params.origenNodeId || (isB ? 'N-B-ENTRADA' : 'N-ENTRADA');
     const calculatedRoute = globalNavigationEngine.calculateRouteByNodes(originNode, dest.nodo_acceso_id, {
       wheelchair: preferences?.accesible ?? false,
     });
     const calculatedSteps = calculatedRoute?.pasos || [];
 
+    const floorNum = dest.nivel_id === 'pab-b-n1' ? 1 : dest.nivel_id === 'pab-b-n3' ? 3 : 2;
+
     return {
       destination: dest,
       route: calculatedRoute,
       steps: calculatedSteps,
+      isEdificioB: isB,
+      pabellonNombre: isB ? 'Pabellón B (Central)' : 'Pabellón A',
+      floorNumber: floorNum,
     };
   }, [params.destinoId, params.origenNodeId, preferences.accesible]);
 
@@ -91,7 +108,7 @@ export default function IndicacionesGuiadoScreen() {
                 {destination.nombre} ({destination.codigo})
               </Text>
               <Text style={tw`text-[12px] text-[#566579]`}>
-                Pabellón A · Nivel {activeStep?.nivel_destino_numero || 1}
+                {pabellonNombre} · Nivel {floorNumber}
               </Text>
             </View>
             <Chip
@@ -113,6 +130,35 @@ export default function IndicacionesGuiadoScreen() {
           <Text style={tw`text-[12px] text-[#566579]`}>
             Paso {currentStepIndex + 1} de {totalSteps}
           </Text>
+        </Card>
+
+        {/* Mapa Recortado y Enfocado en la Ubicación Solicitada */}
+        <Card variant="white" className="p-2.5 items-center shadow-sm">
+          <View style={tw`flex-row items-center justify-between w-full px-1.5 mb-2`}>
+            <View style={tw`flex-row items-center gap-1.5`}>
+              <View style={tw`w-2 h-2 rounded-full bg-[#1FC8B2]`} />
+              <Text style={tw`text-[11px] font-bold text-[#0E1B2C]`}>
+                Mapa recortado a la ubicación ({destination.codigo})
+              </Text>
+            </View>
+            <Chip variant="tn" label={`Nivel ${floorNumber}`} />
+          </View>
+          <View style={[tw`w-full overflow-hidden rounded-xl border border-[#E6ECF2] bg-[#F8FAFC]`, { height: 175 }]}>
+            {isEdificioB ? (
+              <GeoJsonIndoorMap
+                floorNumber={floorNumber as 1 | 2}
+                selectedRoomId={destination.codigo}
+                enableZoomControls={false}
+              />
+            ) : (
+              <InteractiveFloorMap
+                building="A"
+                floorNumber={destination.nivel_id === 'pab-a-n2' ? 2 : 1}
+                selectedRoomId={destination.codigo}
+                enableZoomControls={false}
+              />
+            )}
+          </View>
         </Card>
 
         {/* Tarjeta de Maniobra Principal (Dark Card) */}

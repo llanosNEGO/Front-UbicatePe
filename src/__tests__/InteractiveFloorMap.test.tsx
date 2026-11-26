@@ -48,4 +48,22 @@ describe('InteractiveFloorMap Native', () => {
     fireEvent.press(roomB205);
     expect(handleSelect).toHaveBeenCalledWith('B-205', 'Aula B-205');
   });
+
+  it('renders Edificio B Nivel 1 architectural layout properly', async () => {
+    await render(<InteractiveFloorMap building="B" floorNumber={1} selectedRoomId="B-102" />);
+    // Acceso general
+    expect(screen.getByText('ACC')).toBeTruthy();
+    // Aulas y consultorios del ala sur
+    expect(screen.getByText('B-102')).toBeTruthy();
+    expect(screen.getByText('CONS-1')).toBeTruthy();
+    expect(screen.getByText('B-103')).toBeTruthy();
+    expect(screen.getByText('CONS-2')).toBeTruthy();
+    expect(screen.getByText('B-104')).toBeTruthy();
+    // Ala norte: Recreativo, Auditorio, SSHH y Escaleras
+    expect(screen.getByText('REC-1')).toBeTruthy();
+    expect(screen.getByText('AUD-1')).toBeTruthy();
+    expect(screen.getByText('SSHH-H-1')).toBeTruthy();
+    expect(screen.getByText('SSHH-M-1')).toBeTruthy();
+    expect(screen.getByText('ESC-CARACOL-1')).toBeTruthy();
+  });
 });

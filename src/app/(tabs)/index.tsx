@@ -172,12 +172,28 @@ export default function AsistenteInicioScreen() {
     let botReply: ChatMessage;
     if (resolution.status === 'FOUND' && resolution.ubicacion_resuelta) {
       const u = resolution.ubicacion_resuelta;
-      const originId = u.id.startsWith('u-b') ? 'N-B-ENTRADA' : 'N-ENTRADA';
+      const isEdificioB =
+        u.codigo.startsWith('B-') ||
+        u.codigo.startsWith('SSHH-M') ||
+        u.codigo.startsWith('SSHH-H') ||
+        u.codigo.startsWith('CONS-') ||
+        u.codigo.startsWith('REC-') ||
+        u.codigo.startsWith('AUD-') ||
+        u.nivel_id?.startsWith('pab-b');
+
+      const originId = isEdificioB ? 'N-B-ENTRADA' : 'N-ENTRADA';
       const ruta = globalNavigationEngine.calculateRouteByNodes(originId, u.nodo_acceso_id, {
         wheelchair: preferences?.accesible ?? false,
       });
       const metros = ruta?.distancia_total_m ?? 35;
       const segundos = ruta?.tiempo_total_s ?? 30;
+
+      const pabellonNombre = isEdificioB ? 'Pabellón B (Central)' : 'Pabellón A';
+      let nivelNombre = 'Nivel 2 (Entrada)';
+      if (u.nivel_id === 'pab-b-n1') nivelNombre = 'Nivel 1 (Abajo)';
+      else if (u.nivel_id === 'pab-b-n3') nivelNombre = 'Nivel 3 (Arriba)';
+      else if (u.nivel_id === 'pab-a-n1') nivelNombre = 'Piso 1';
+      else if (u.nivel_id === 'pab-a-n2') nivelNombre = 'Piso 2';
 
       // 1. Prevention: Audit query into persistent history
       addHistoryEntry?.({
@@ -187,18 +203,23 @@ export default function AsistenteInicioScreen() {
           nombre: u.nombre,
           codigo_ambiente: u.codigo,
           tipo: u.tipo,
-          pabellon: 'Pabellón A',
-          nivel: u.nivel_id === 'pab-a-n1' ? 'Piso 1' : 'Piso 2',
+          pabellon: pabellonNombre,
+          nivel: nivelNombre,
           referencias: [],
         },
         estado: 'resuelta',
       });
 
+      const pasosResumen =
+        ruta?.pasos && ruta.pasos.length > 0
+          ? ruta.pasos.map((p, i) => `${i + 1}. ${p.instruccion} (${p.distancia_m} m)`).join('\n')
+          : '• Avanza desde la Entrada Principal siguiendo las indicaciones.';
+
       botReply = {
         id: botMsgId,
         sender: 'bot',
         status: 'FOUND',
-        text: `Ruta óptima calculada:\n${u.nombre} (${u.codigo}) · Pabellón A.\nDistancia estimada: ${metros} m (~${Math.ceil(segundos / 60)} min a pie).`,
+        text: `Ruta óptima calculada:\n${u.nombre} (${u.codigo}) · ${pabellonNombre} · ${nivelNombre}.\nDistancia estimada: ${metros} m (~${Math.ceil(segundos / 60)} min a pie).\n\nRecorrido resumido desde Entrada Principal:\n${pasosResumen}`,
         ubicacion: u,
         ruta: ruta || undefined,
       };
@@ -517,25 +538,38 @@ export default function AsistenteInicioScreen() {
 
                     {/* Route action card when destination is resolved */}
                     {msg.status === 'FOUND' && msg.ubicacion && (
-                      <View style={tw`mt-3 gap-2`}>
+                      <View style={tw`mt-3 gap-2.5`}>
                         {msg.ruta && (
-                          <View style={tw`flex-row gap-2 items-center mb-1`}>
-                            <Chip
-                              variant="tn"
-                              label={`${msg.ruta.distancia_total_m} m`}
-                            />
-                            <Chip
-                              variant="default"
-                              label={`${msg.ruta.pasos.length} tramos`}
-                            />
-                            {msg.ruta.requiere_cambio_piso && (
-                              <Chip variant="default" label="Cambio de piso" />
-                            )}
+                          <View style={tw`bg-[#F8FAFC] rounded-2xl p-3 border border-[#E2E8F0] gap-2`}>
+                            <View style={tw`flex-row items-center justify-between`}>
+                              <Text style={tw`text-[11px] font-bold text-[#0E1B2C] uppercase tracking-wider`}>
+                                Resumen paso a paso:
+                              </Text>
+                              <Chip
+                                variant="tn"
+                                label={`${msg.ruta.distancia_total_m} m · ~${Math.ceil(msg.ruta.tiempo_total_s / 60)} min`}
+                              />
+                            </View>
+                            {msg.ruta.pasos.map((p, pIdx) => (
+                              <View key={pIdx} style={tw`flex-row items-start gap-2`}>
+                                <View style={tw`w-5 h-5 rounded-full bg-[#0E1B2C] items-center justify-center mt-0.5`}>
+                                  <Text style={tw`text-[10px] font-bold text-[#1FC8B2]`}>{pIdx + 1}</Text>
+                                </View>
+                                <View style={tw`flex-1`}>
+                                  <Text style={tw`text-[12px] font-medium text-[#0E1B2C]`}>
+                                    {p.instruccion}
+                                  </Text>
+                                  <Text style={tw`text-[10px] text-[#64748B]`}>
+                                    {p.distancia_m} m {p.punto_referencia ? `· ${p.punto_referencia}` : ''}
+                                  </Text>
+                                </View>
+                              </View>
+                            ))}
                           </View>
                         )}
 
                         <Button
-                          title="Iniciar guiado en vivo"
+                          title="Iniciar guiado con mapa recortado"
                           variant="tq"
                           icon={<NavigationIcon size={18} color="#0E1B2C" />}
                           onPress={() =>
@@ -543,7 +577,16 @@ export default function AsistenteInicioScreen() {
                               pathname: '/guiado',
                               params: {
                                 destinoId: msg.ubicacion?.id,
-                                origenNodeId: 'N-ENTRADA',
+                                origenNodeId:
+                                  msg.ubicacion?.codigo.startsWith('B-') ||
+                                  msg.ubicacion?.codigo.startsWith('SSHH-M') ||
+                                  msg.ubicacion?.codigo.startsWith('SSHH-H') ||
+                                  msg.ubicacion?.codigo.startsWith('CONS-') ||
+                                  msg.ubicacion?.codigo.startsWith('REC-') ||
+                                  msg.ubicacion?.codigo.startsWith('AUD-') ||
+                                  msg.ubicacion?.nivel_id?.startsWith('pab-b')
+                                    ? 'N-B-ENTRADA'
+                                    : 'N-ENTRADA',
                               },
                             })
                           }
