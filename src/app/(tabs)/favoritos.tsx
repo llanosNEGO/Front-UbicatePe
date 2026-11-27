@@ -9,7 +9,8 @@ import { ArrowLeftIcon } from '../../components/ui/Icons';
 
 export default function FavoritosScreen() {
   const router = useRouter();
-  const { favorites, toggleFavorite, isFavorite } = useApp();
+  const { favorites, toggleFavorite, isFavorite, currentUser } = useApp();
+  const userInitial = (currentUser?.nombre?.trim().charAt(0) || 'I').toUpperCase();
 
   return (
     <View style={tw`flex-1 bg-[#F3F6F9] px-4 pt-10`}>
@@ -28,7 +29,9 @@ export default function FavoritosScreen() {
         <View
           style={tw`w-11 h-11 rounded-full bg-[#0E1B2C] items-center justify-center`}
         >
-          <Text style={tw`text-[#1FC8B2] font-semibold text-[17px]`}>M</Text>
+          <Text style={tw`text-[#1FC8B2] font-semibold text-[17px]`}>
+            {userInitial}
+          </Text>
         </View>
       </View>
 

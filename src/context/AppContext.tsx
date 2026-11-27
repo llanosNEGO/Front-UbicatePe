@@ -2,6 +2,26 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { storage, type Preferences, DEFAULT_PREFERENCES, type HistoryEntry } from '../storage/preferences';
 import type { UbicacionCard } from '../types/navegacion';
 import { syncApi } from '../api/sync';
+import usersFixture from '../data/users_fixture.json';
+import {
+  type AuthTabRole,
+  type UserAccount,
+  normalizeEmail,
+  validateEmailByRole,
+} from '../core/auth/authValidation';
+
+interface AuthResult {
+  ok: boolean;
+  error?: string;
+  user?: UserAccount;
+}
+
+interface RegisterParams {
+  nombre: string;
+  correo: string;
+  password: string;
+  role: AuthTabRole;
+}
 
 interface AppContextType {
   sessionId: string;
@@ -17,7 +37,16 @@ interface AppContextType {
   checkCampusUpdates: () => Promise<boolean>;
   isAuthenticated: boolean;
   setIsAuthenticated: (val: boolean) => void;
+  currentUser: UserAccount | null;
+  loginUser: (email: string, password: string, role: AuthTabRole) => AuthResult;
+  registerUser: (params: RegisterParams) => Promise<AuthResult>;
+  logoutUser: () => void;
 }
+
+const SEED_USERS: UserAccount[] = (usersFixture as UserAccount[]).map((u) => ({
+  ...u,
+  correo: normalizeEmail(u.correo),
+}));
 
 const AppContext = createContext<AppContextType | null>(null);
 
@@ -28,6 +57,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [users, setUsers] = useState<UserAccount[]>(SEED_USERS);
+  const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -39,6 +70,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setFavorites(favs);
       const hist = await storage.getHistory();
       setHistory(hist);
+      const savedUsers = await storage.getUsers();
+      if (savedUsers.length > 0) {
+        const merged = [...SEED_USERS];
+        for (const saved of savedUsers) {
+          const email = normalizeEmail(saved.correo);
+          if (!merged.some((u) => normalizeEmail(u.correo) === email)) {
+            merged.push({ ...saved, correo: email });
+          }
+        }
+        setUsers(merged);
+      }
     })();
   }, []);
 
@@ -97,6 +139,68 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const loginUser = useCallback(
+    (email: string, password: string, role: AuthTabRole): AuthResult => {
+      const check = validateEmailByRole(email, role);
+      if (!check.valid) {
+        return { ok: false, error: check.error };
+      }
+      if (!password.trim()) {
+        return { ok: false, error: 'Ingresa tu contraseña.' };
+      }
+      const normalized = normalizeEmail(email);
+      const found = users.find(
+        (u) => normalizeEmail(u.correo) === normalized && u.password === password
+      );
+      if (!found) {
+        return { ok: false, error: 'Correo o contraseña incorrectos.' };
+      }
+      setCurrentUser(found);
+      setIsAuthenticated(true);
+      return { ok: true, user: found };
+    },
+    [users]
+  );
+
+  const registerUser = useCallback(
+    async ({ nombre, correo, password, role }: RegisterParams): Promise<AuthResult> => {
+      const cleanName = nombre.trim();
+      if (!cleanName) {
+        return { ok: false, error: 'Ingresa tu nombre completo.' };
+      }
+      const check = validateEmailByRole(correo, role);
+      if (!check.valid || !check.tipo) {
+        return { ok: false, error: check.error };
+      }
+      if (password.length < 6) {
+        return { ok: false, error: 'La contraseña debe tener al menos 6 caracteres.' };
+      }
+      const normalized = normalizeEmail(correo);
+      if (users.some((u) => normalizeEmail(u.correo) === normalized)) {
+        return { ok: false, error: 'Este correo ya está registrado.' };
+      }
+      const newUser: UserAccount = {
+        id: `usr-${Date.now()}`,
+        nombre: cleanName,
+        correo: normalized,
+        password,
+        tipo: check.tipo,
+      };
+      const nextUsers = [...users, newUser];
+      setUsers(nextUsers);
+      await storage.setUsers(nextUsers);
+      setCurrentUser(newUser);
+      setIsAuthenticated(true);
+      return { ok: true, user: newUser };
+    },
+    [users]
+  );
+
+  const logoutUser = useCallback(() => {
+    setCurrentUser(null);
+    setIsAuthenticated(false);
+  }, []);
+
   return (
     <AppContext.Provider
       value={{
@@ -113,6 +217,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         checkCampusUpdates,
         isAuthenticated,
         setIsAuthenticated,
+        currentUser,
+        loginUser,
+        registerUser,
+        logoutUser,
       }}
     >
       {children}

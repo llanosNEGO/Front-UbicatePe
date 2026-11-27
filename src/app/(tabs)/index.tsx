@@ -36,7 +36,9 @@ interface ChatMessage {
 
 export default function AsistenteInicioScreen() {
   const router = useRouter();
-  const { preferences, addHistoryEntry } = useApp();
+  const { preferences, addHistoryEntry, currentUser } = useApp();
+  const displayName = currentUser?.nombre?.trim().split(/\s+/)[0] || 'Invitado';
+  const userInitial = (currentUser?.nombre?.trim().charAt(0) || 'I').toUpperCase();
   const [query, setQuery] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
@@ -248,11 +250,13 @@ export default function AsistenteInicioScreen() {
           <View
             style={tw`w-11 h-11 rounded-full bg-[#0E1B2C] items-center justify-center`}
           >
-            <Text style={tw`text-[#1FC8B2] font-semibold text-[17px]`}>M</Text>
+            <Text style={tw`text-[#1FC8B2] font-semibold text-[17px]`}>
+              {userInitial}
+            </Text>
           </View>
           <View style={tw`flex-1`}>
             <Text style={tw`text-[20px] font-bold text-[#0E1B2C]`}>
-              ¡Hola, Mateo!
+              ¡Hola, {displayName}!
             </Text>
             <Text style={tw`text-[13px] text-[#566579]`}>
               ¿A dónde necesitas ir hoy?

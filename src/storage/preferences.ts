@@ -5,6 +5,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { randomUUID } from 'expo-crypto';
 import type { UbicacionCard } from '../types/navegacion';
+import type { UserAccount } from '../core/auth/authValidation';
 
 const KEYS = {
   sessionId: 'brujula:session_id',
@@ -12,6 +13,7 @@ const KEYS = {
   favorites: 'brujula:favorites',
   history: 'brujula:history',
   campusVersion: 'brujula:campus_version',
+  users: 'brujula:users',
 } as const;
 
 export interface Preferences {
@@ -78,4 +80,7 @@ export const storage = {
     return raw ? Number(raw) : null;
   },
   setCampusVersion: (v: number) => AsyncStorage.setItem(KEYS.campusVersion, String(v)),
+
+  getUsers: () => readJSON<UserAccount[]>(KEYS.users, []),
+  setUsers: (u: UserAccount[]) => writeJSON(KEYS.users, u),
 };

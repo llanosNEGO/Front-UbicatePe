@@ -18,6 +18,13 @@ jest.mock('../context/AppContext', () => ({
     favorites: [],
     toggleFavorite: jest.fn(),
     isFavorite: jest.fn(() => false),
+    currentUser: {
+      id: 'usr-1',
+      nombre: 'Juan Perez',
+      correo: 'n00000000@upn.pe',
+      password: '123456',
+      tipo: 'estudiante',
+    },
   }),
 }));
 
@@ -46,7 +53,7 @@ describe('Chatbot & Guided Navigation Integration', () => {
 
   it('renders chatbot initial state with welcome header, destinations and available routes (no static chat)', async () => {
     await render(<AsistenteInicioScreen />);
-    expect(screen.getByText('¡Hola, Mateo!')).toBeTruthy();
+    expect(screen.getByText('¡Hola, Juan!')).toBeTruthy();
     expect(screen.getByText('Ubicación inicial fijada')).toBeTruthy();
     expect(screen.getByText('Entrada Principal')).toBeTruthy();
     expect(screen.getByText('Rutas disponibles desde Entrada Principal')).toBeTruthy();

@@ -7,6 +7,7 @@ import { Chip } from '../components/ui/Chip';
 import { Card } from '../components/ui/Card';
 import { BottomNavBar } from '../components/ui/BottomNavBar';
 import { globalNavigationEngine } from '../core/navigation/NavigationEngine';
+import { useApp } from '../context/AppContext';
 import {
   ArrowLeftIcon,
   MapPinIcon,
@@ -15,6 +16,8 @@ import {
 
 export default function ResultadoUbicacionScreen() {
   const router = useRouter();
+  const { currentUser } = useApp();
+  const userInitial = (currentUser?.nombre?.trim().charAt(0) || 'I').toUpperCase();
   const params = useLocalSearchParams<{ destinoId?: string }>();
 
   // 3. Prevention: Validate and fallback safely if destinoId is missing or invalid
@@ -55,7 +58,9 @@ export default function ResultadoUbicacionScreen() {
         <View
           style={tw`w-11 h-11 rounded-full bg-[#0E1B2C] items-center justify-center`}
         >
-          <Text style={tw`text-[#1FC8B2] font-semibold text-[17px]`}>M</Text>
+          <Text style={tw`text-[#1FC8B2] font-semibold text-[17px]`}>
+            {userInitial}
+          </Text>
         </View>
       </View>
 

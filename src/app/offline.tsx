@@ -25,9 +25,14 @@ import {
 
 export default function ModoOfflineScreen() {
   const router = useRouter();
-  const { checkCampusUpdates, isSyncing } = useApp();
+  const { checkCampusUpdates, isSyncing, currentUser, logoutUser } = useApp();
   const [autoUpdate, setAutoUpdate] = useState(true);
   const [search, setSearch] = useState('');
+
+  const handleLogout = () => {
+    logoutUser?.();
+    router.replace('/login');
+  };
 
   // 3. Prevention: Read canonical metadata from local navigation engine
   const campusData = useMemo(() => globalNavigationEngine.getData(), []);
@@ -69,7 +74,9 @@ export default function ModoOfflineScreen() {
         <View
           style={tw`w-11 h-11 rounded-full bg-[#0E1B2C] items-center justify-center`}
         >
-          <Text style={tw`text-[#1FC8B2] font-semibold text-[17px]`}>M</Text>
+          <Text style={tw`text-[#1FC8B2] font-semibold text-[17px]`}>
+            {(currentUser?.nombre?.trim().charAt(0) || 'I').toUpperCase()}
+          </Text>
         </View>
       </View>
 
@@ -193,6 +200,31 @@ export default function ModoOfflineScreen() {
           variant="dk"
           onPress={() => router.push('/croquis')}
         />
+
+        {/* Sesión de usuario y Cerrar sesión */}
+        <Card variant="white" className="gap-3 shadow-sm">
+          <View style={tw`flex-row items-center justify-between`}>
+            <View style={tw`flex-1`}>
+              <Text style={tw`text-[14px] font-semibold text-[#0E1B2C]`}>
+                {currentUser ? currentUser.nombre : 'Modo invitado'}
+              </Text>
+              <Text style={tw`text-[12px] text-[#566579]`}>
+                {currentUser ? currentUser.correo : 'Sesión temporal sin cuenta'}
+              </Text>
+            </View>
+            {currentUser ? <Chip variant="tn" label={currentUser.tipo} /> : null}
+          </View>
+
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={handleLogout}
+            style={tw`min-h-[48px] rounded-full px-5 bg-[#FFE3DE] items-center justify-center`}
+          >
+            <Text style={tw`text-[15px] font-semibold text-[#C2321E]`}>
+              Cerrar sesión
+            </Text>
+          </TouchableOpacity>
+        </Card>
       </ScrollView>
 
       {/* Barra de navegación inferior */}

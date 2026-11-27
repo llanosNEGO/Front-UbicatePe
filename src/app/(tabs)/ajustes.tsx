@@ -1,13 +1,20 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Switch, TouchableOpacity, Alert, ScrollView } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useApp } from '../../context/AppContext';
 import { colors, radius, spacing } from '../../theme';
 import { ENV } from '../../config/env';
 import { globalNavigationEngine } from '../../core/navigation/NavigationEngine';
 
 export default function AjustesScreen() {
-  const { preferences, updatePreferences, clearHistory, checkCampusUpdates, isSyncing } = useApp();
+  const router = useRouter();
+  const { preferences, updatePreferences, clearHistory, checkCampusUpdates, isSyncing, logoutUser } = useApp();
   const [escalerasBloqueadas, setEscalerasBloqueadas] = useState(false);
+
+  const handleLogout = () => {
+    logoutUser?.();
+    router.replace('/login');
+  };
 
   const handleToggleBloqueo = (val: boolean) => {
     setEscalerasBloqueadas(val);
@@ -109,6 +116,10 @@ export default function AjustesScreen() {
 
         <TouchableOpacity style={styles.dangerBtn} onPress={handleBorrarHistorial}>
           <Text style={styles.dangerBtnText}>🗑️ Borrar historial de navegación</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.dangerBtn} onPress={handleLogout}>
+          <Text style={styles.dangerBtnText}>Cerrar sesión</Text>
         </TouchableOpacity>
       </View>
 

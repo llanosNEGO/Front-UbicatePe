@@ -17,7 +17,8 @@ import {
 
 export default function Croquis2DScreen() {
   const router = useRouter();
-  const { preferences } = useApp();
+  const { preferences, currentUser } = useApp();
+  const userInitial = (currentUser?.nombre?.trim().charAt(0) || 'I').toUpperCase();
   const [piso, setPiso] = useState<'1' | '2' | '3'>('2');
   const [filtro, setFiltro] = useState<string>('todos');
   const pabellonesBase = useMemo(() => globalNavigationEngine.getData().pabellones, []);
@@ -69,7 +70,9 @@ export default function Croquis2DScreen() {
         <View
           style={tw`w-11 h-11 rounded-full bg-[#0E1B2C] items-center justify-center`}
         >
-          <Text style={tw`text-[#1FC8B2] font-semibold text-[17px]`}>M</Text>
+          <Text style={tw`text-[#1FC8B2] font-semibold text-[17px]`}>
+            {userInitial}
+          </Text>
         </View>
       </View>
 

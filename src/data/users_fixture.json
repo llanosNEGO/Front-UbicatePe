@@ -1,0 +1,23 @@
+[
+  {
+    "id": "usr-est-1",
+    "nombre": "Estudiante UPN",
+    "correo": "n00000000@upn.pe",
+    "password": "123456",
+    "tipo": "estudiante"
+  },
+  {
+    "id": "usr-doc-1",
+    "nombre": "Carlos Mendoza",
+    "correo": "carlos.mendoza@upn.edu.pe",
+    "password": "123456",
+    "tipo": "docente"
+  },
+  {
+    "id": "usr-vis-1",
+    "nombre": "Visitante Externo",
+    "correo": "visitante@gmail.com",
+    "password": "123456",
+    "tipo": "visitante"
+  }
+]

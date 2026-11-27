@@ -23,19 +23,30 @@ import {
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { setIsAuthenticated } = useApp();
+  const { setIsAuthenticated, loginUser } = useApp();
   const [role, setRole] = useState<'estudiante' | 'visitante'>('estudiante');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const handleRoleChange = (nextRole: 'estudiante' | 'visitante') => {
+    setRole(nextRole);
+    setError(null);
+  };
+
   const handleLogin = () => {
+    setError(null);
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      setIsAuthenticated?.(true);
-      router.replace('/(tabs)');
-    }, 400);
+    const result = loginUser(email, password, role);
+    setLoading(false);
+
+    if (!result.ok) {
+      setError(result.error || 'No se pudo iniciar sesión.');
+      return;
+    }
+
+    router.replace('/(tabs)');
   };
 
   const handleGuest = () => {
@@ -73,7 +84,7 @@ export default function LoginScreen() {
         <View style={tw`bg-[#E6ECF2] rounded-full p-1 flex-row my-6`}>
           <TouchableOpacity
             activeOpacity={0.8}
-            onPress={() => setRole('estudiante')}
+            onPress={() => handleRoleChange('estudiante')}
             style={
               role === 'estudiante'
                 ? tw`flex-1 min-h-[44px] rounded-full bg-white items-center justify-center shadow-sm`
@@ -93,7 +104,7 @@ export default function LoginScreen() {
 
           <TouchableOpacity
             activeOpacity={0.8}
-            onPress={() => setRole('visitante')}
+            onPress={() => handleRoleChange('visitante')}
             style={
               role === 'visitante'
                 ? tw`flex-1 min-h-[44px] rounded-full bg-white items-center justify-center shadow-sm`
@@ -118,11 +129,14 @@ export default function LoginScreen() {
             icon={<MailIcon size={20} color="#566579" />}
             placeholder={
               role === 'estudiante'
-                ? 'usuario@universidad.edu'
+                ? 'N00000000@upn.pe o nombre.apellido@upn.edu.pe'
                 : 'correo@ejemplo.com'
             }
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(text) => {
+              setEmail(text);
+              if (error) setError(null);
+            }}
             keyboardType="email-address"
             autoCapitalize="none"
           />
@@ -131,9 +145,20 @@ export default function LoginScreen() {
             icon={<LockIcon size={20} color="#566579" />}
             placeholder="Contraseña de red del campus"
             value={password}
-            onChangeText={setPassword}
+            onChangeText={(text) => {
+              setPassword(text);
+              if (error) setError(null);
+            }}
             secureTextEntry
           />
+
+          {error ? (
+            <View style={tw`bg-[#FFE3DE] rounded-2xl px-4 py-3`}>
+              <Text style={tw`text-[#C2321E] text-[13px] text-center font-medium`}>
+                {error}
+              </Text>
+            </View>
+          ) : null}
 
           <Button
             title="Iniciar sesión"
@@ -144,9 +169,14 @@ export default function LoginScreen() {
             className="mt-2"
           />
 
-          <TouchableOpacity activeOpacity={0.7} style={tw`py-2`}>
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={() => router.push('/registro')}
+            style={tw`py-2`}
+          >
             <Text style={tw`text-[#566579] text-[13px] text-center`}>
-              ¿Olvidaste tu contraseña?
+              ¿No tienes cuenta?{' '}
+              <Text style={tw`text-[#0E1B2C] font-semibold`}>Crear cuenta</Text>
             </Text>
           </TouchableOpacity>
 

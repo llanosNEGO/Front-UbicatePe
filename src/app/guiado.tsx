@@ -19,7 +19,8 @@ import {
 
 export default function IndicacionesGuiadoScreen() {
   const router = useRouter();
-  const { preferences } = useApp();
+  const { preferences, currentUser } = useApp();
+  const userInitial = (currentUser?.nombre?.trim().charAt(0) || 'I').toUpperCase();
   const params = useLocalSearchParams<{ destinoId?: string; origenNodeId?: string }>();
 
   // 2. Prevention: Recover destination and compute real route from NavigationEngine
@@ -91,7 +92,9 @@ export default function IndicacionesGuiadoScreen() {
         <View
           style={tw`w-11 h-11 rounded-full bg-[#0E1B2C] items-center justify-center`}
         >
-          <Text style={tw`text-[#1FC8B2] font-semibold text-[17px]`}>M</Text>
+          <Text style={tw`text-[#1FC8B2] font-semibold text-[17px]`}>
+            {userInitial}
+          </Text>
         </View>
       </View>
 

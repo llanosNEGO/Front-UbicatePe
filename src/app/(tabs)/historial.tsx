@@ -16,7 +16,8 @@ import {
 
 export default function HistorialConsultasScreen() {
   const router = useRouter();
-  const { history, clearHistory } = useApp();
+  const { history, clearHistory, currentUser } = useApp();
+  const userInitial = (currentUser?.nombre?.trim().charAt(0) || 'I').toUpperCase();
   const [filter, setFilter] = useState<'todos' | 'resueltas'>('todos');
   const [search, setSearch] = useState('');
 
@@ -54,7 +55,9 @@ export default function HistorialConsultasScreen() {
         <View
           style={tw`w-11 h-11 rounded-full bg-[#0E1B2C] items-center justify-center`}
         >
-          <Text style={tw`text-[#1FC8B2] font-semibold text-[17px]`}>M</Text>
+          <Text style={tw`text-[#1FC8B2] font-semibold text-[17px]`}>
+            {userInitial}
+          </Text>
         </View>
       </View>
 

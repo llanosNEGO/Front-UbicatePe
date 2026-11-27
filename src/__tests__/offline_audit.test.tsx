@@ -10,15 +10,18 @@ jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 // Mock expo-router
 const mockPush = jest.fn();
 const mockBack = jest.fn();
+const mockReplace = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({
     push: mockPush,
     back: mockBack,
+    replace: mockReplace,
   }),
 }));
 
 const mockCheckCampusUpdates = jest.fn().mockResolvedValue(false);
 const mockClearHistory = jest.fn();
+const mockLogoutUser = jest.fn();
 
 jest.mock('../context/AppContext', () => ({
   useApp: () => ({
@@ -57,6 +60,14 @@ jest.mock('../context/AppContext', () => ({
     clearHistory: mockClearHistory,
     checkCampusUpdates: mockCheckCampusUpdates,
     isSyncing: false,
+    currentUser: {
+      id: 'usr-est-1',
+      nombre: 'Estudiante UPN',
+      correo: 'n00000000@upn.pe',
+      password: '123456',
+      tipo: 'estudiante',
+    },
+    logoutUser: mockLogoutUser,
   }),
 }));
 
@@ -138,6 +149,18 @@ describe('Offline Mode & Consultation Audit History', () => {
         'Al día',
         expect.stringContaining('Base local al día')
       );
+    });
+
+    it('logs out user and redirects to /login when pressing Cerrar sesión', async () => {
+      await render(<ModoOfflineScreen />);
+      const logoutBtn = screen.getByText('Cerrar sesión');
+
+      await act(async () => {
+        fireEvent.press(logoutBtn);
+      });
+
+      expect(mockLogoutUser).toHaveBeenCalled();
+      expect(mockReplace).toHaveBeenCalledWith('/login');
     });
   });
 });
