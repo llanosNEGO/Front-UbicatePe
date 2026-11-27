@@ -40,8 +40,11 @@ export default function AsistenteInicioScreen() {
   const [query, setQuery] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
 
-  // Filtros de navegación para escalar a decenas/cientos de ambientes sin colapso
-  const [filtroPabellon, setFiltroPabellon] = useState<'todos' | 'pab-b' | 'pab-a'>('todos');
+  // Pabellones base leídos dinámicamente desde el dataset canónico
+  const pabellonesBase = useMemo(() => globalNavigationEngine.getData().pabellones, []);
+
+  // Filtros de navegación dinámicos para escalar a decenas/cientos de ambientes sin colapso
+  const [filtroPabellon, setFiltroPabellon] = useState<string>('todos');
   const [filtroNivel, setFiltroNivel] = useState<'todos' | '1' | '2' | '3'>('todos');
   const [filtroTipo, setFiltroTipo] = useState<'todos' | 'aula' | 'bano' | 'otros'>('todos');
   const [busquedaLista, setBusquedaLista] = useState<string>('');
@@ -59,6 +62,9 @@ export default function AsistenteInicioScreen() {
   // Rutas reales disponibles calculadas dinámicamente desde Entrada Principal hacia el catálogo
   const allRoutes = useMemo(() => {
     const ubicaciones = globalNavigationEngine.getLocations();
+    const levelsMap = new Map(globalNavigationEngine.getLevels().map((l) => [l.id, l]));
+    const pabellonesMap = new Map(pabellonesBase.map((p) => [p.id, p]));
+
     return ubicaciones
       .map((u) => {
         const ruta =
@@ -70,33 +76,13 @@ export default function AsistenteInicioScreen() {
           });
         if (!ruta) return null;
 
-        const isEdificioB =
-          u.codigo.startsWith('B-') ||
-          u.codigo.startsWith('SSHH-M') ||
-          u.codigo.startsWith('SSHH-H') ||
-          u.nivel_id?.startsWith('pab-b');
-
-        let pabellonId: 'pab-b' | 'pab-a' = isEdificioB ? 'pab-b' : 'pab-a';
-        let pabellonNombre = isEdificioB ? 'Pabellón B' : 'Pabellón A';
-        let nivelNumero: '1' | '2' | '3' = '1';
-        let nivelNombre = 'Piso 1';
-
-        if (u.nivel_id === 'pab-b-n2') {
-          nivelNumero = '2';
-          nivelNombre = 'Pabellón B · Nivel 2 (Entrada)';
-        } else if (u.nivel_id === 'pab-b-n1') {
-          nivelNumero = '1';
-          nivelNombre = 'Pabellón B · Nivel 1 (Abajo)';
-        } else if (u.nivel_id === 'pab-b-n3') {
-          nivelNumero = '3';
-          nivelNombre = 'Pabellón B · Nivel 3 (Arriba)';
-        } else if (u.nivel_id === 'pab-a-n2') {
-          nivelNumero = '2';
-          nivelNombre = 'Pabellón A · Piso 2';
-        } else {
-          nivelNumero = '1';
-          nivelNombre = 'Pabellón A · Piso 1';
-        }
+        const level = levelsMap.get(u.nivel_id);
+        const pabellonId = (u as any).pabellon_id || level?.pabellon_id || 'pab-b';
+        const pabellon = pabellonesMap.get(pabellonId);
+        const pabellonNombre = pabellon?.nombre || 'Pabellón';
+        const nivelNumero: '1' | '2' | '3' = String(level?.numero ?? 1) as '1' | '2' | '3';
+        const nivelNombre = level?.nombre || `Piso ${nivelNumero}`;
+        const isEdificioB = pabellonId === 'pab-b' || pabellonId === 'pab-c';
 
         return {
           id: u.id,
@@ -113,7 +99,7 @@ export default function AsistenteInicioScreen() {
       })
       .filter((item): item is NonNullable<typeof item> => item !== null)
       .sort((a, b) => (b.isEdificioB ? 1 : 0) - (a.isEdificioB ? 1 : 0));
-  }, [preferences?.accesible]);
+  }, [preferences?.accesible, pabellonesBase]);
 
   // Filtro reactivo multidimensional para evitar colapso de información
   const filteredRoutes = useMemo(() => {
@@ -343,16 +329,14 @@ export default function AsistenteInicioScreen() {
                       label="Todos"
                       onPress={() => setFiltroPabellon('todos')}
                     />
-                    <Chip
-                      variant={filtroPabellon === 'pab-b' ? 'tn' : 'default'}
-                      label="Pabellón B (Central)"
-                      onPress={() => setFiltroPabellon('pab-b')}
-                    />
-                    <Chip
-                      variant={filtroPabellon === 'pab-a' ? 'tn' : 'default'}
-                      label="Pabellón A"
-                      onPress={() => setFiltroPabellon('pab-a')}
-                    />
+                    {pabellonesBase.map((p) => (
+                      <Chip
+                        key={p.id}
+                        variant={filtroPabellon === p.id ? 'tn' : 'default'}
+                        label={p.nombre}
+                        onPress={() => setFiltroPabellon(p.id)}
+                      />
+                    ))}
                   </View>
                 </View>
 

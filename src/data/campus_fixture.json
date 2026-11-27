@@ -17,7 +17,13 @@
       "id": "pab-b",
       "zona_id": "zona-academica",
       "codigo": "B",
-      "nombre": "Pabellón B (Edificio B)"
+      "nombre": "Pabellón B (Central)"
+    },
+    {
+      "id": "pab-c",
+      "zona_id": "zona-academica",
+      "codigo": "C",
+      "nombre": "Pabellón C"
     },
     {
       "id": "pab-a",
@@ -44,6 +50,12 @@
       "pabellon_id": "pab-b",
       "numero": 3,
       "nombre": "Nivel 3 - Piso Superior"
+    },
+    {
+      "id": "pab-c-n2",
+      "pabellon_id": "pab-c",
+      "numero": 2,
+      "nombre": "Nivel 2 - Pabellón C"
     },
     {
       "id": "pab-a-n1",
@@ -300,7 +312,7 @@
       "x": 320,
       "y": 280,
       "accesible": true,
-      "etiqueta": "Pasillo B-204 / B-205"
+      "etiqueta": "Pasillo frente a Aula B-204"
     },
     {
       "id": "N-B204",
@@ -310,15 +322,6 @@
       "y": 340,
       "accesible": true,
       "etiqueta": "Puerta Aula B-204"
-    },
-    {
-      "id": "N-B205",
-      "nivel_id": "pab-b-n2",
-      "tipo": "aula",
-      "x": 380,
-      "y": 340,
-      "accesible": true,
-      "etiqueta": "Puerta Aula B-205"
     },
     {
       "id": "N-B-PAS-SERVICIOS",
@@ -358,57 +361,57 @@
     },
     {
       "id": "N-B-PAS-PAR-1",
-      "nivel_id": "pab-b-n2",
+      "nivel_id": "pab-c-n2",
       "tipo": "pasillo",
       "x": 410,
       "y": 150,
       "accesible": true,
-      "etiqueta": "Pasillo Ala Paralela B-206 / B-207"
+      "etiqueta": "Pasillo Pabellón C (frente a C-206 / C-207)"
     },
     {
       "id": "N-B206",
-      "nivel_id": "pab-b-n2",
+      "nivel_id": "pab-c-n2",
       "tipo": "aula",
       "x": 380,
       "y": 90,
       "accesible": true,
-      "etiqueta": "Puerta Aula B-206"
+      "etiqueta": "Puerta Aula C-206 (Pabellón C)"
     },
     {
       "id": "N-B207",
-      "nivel_id": "pab-b-n2",
+      "nivel_id": "pab-c-n2",
       "tipo": "aula",
       "x": 320,
       "y": 90,
       "accesible": true,
-      "etiqueta": "Puerta Aula B-207"
+      "etiqueta": "Puerta Aula C-207 (Pabellón C)"
     },
     {
       "id": "N-B-PAS-PAR-2",
-      "nivel_id": "pab-b-n2",
+      "nivel_id": "pab-c-n2",
       "tipo": "pasillo",
       "x": 260,
       "y": 150,
       "accesible": true,
-      "etiqueta": "Pasillo Ala Paralela B-208 / B-209"
+      "etiqueta": "Pasillo Pabellón C (frente a C-208 / C-209)"
     },
     {
       "id": "N-B208",
-      "nivel_id": "pab-b-n2",
+      "nivel_id": "pab-c-n2",
       "tipo": "aula",
       "x": 260,
       "y": 90,
       "accesible": true,
-      "etiqueta": "Puerta Aula B-208"
+      "etiqueta": "Puerta Aula C-208 (Pabellón C)"
     },
     {
       "id": "N-B209",
-      "nivel_id": "pab-b-n2",
+      "nivel_id": "pab-c-n2",
       "tipo": "aula",
       "x": 200,
       "y": 90,
       "accesible": true,
-      "etiqueta": "Puerta Aula B-209"
+      "etiqueta": "Puerta Aula C-209 (Pabellón C)"
     },
     {
       "id": "N-B-ASC-1",
@@ -1112,24 +1115,6 @@
       "accesible": true
     },
     {
-      "id": "e_bpas2_b205_fwd",
-      "origen_id": "N-B-PAS-2",
-      "destino_id": "N-B205",
-      "distancia_m": 5.0,
-      "tiempo_s": 4,
-      "tipo": "plano",
-      "accesible": true
-    },
-    {
-      "id": "e_bpas2_b205_rev",
-      "origen_id": "N-B205",
-      "destino_id": "N-B-PAS-2",
-      "distancia_m": 5.0,
-      "tiempo_s": 4,
-      "tipo": "plano",
-      "accesible": true
-    },
-    {
       "id": "e_bpas2_serv_fwd",
       "origen_id": "N-B-PAS-2",
       "destino_id": "N-B-PAS-SERVICIOS",
@@ -1828,14 +1813,6 @@
       "nodo_acceso_id": "N-B204"
     },
     {
-      "id": "u-b205",
-      "nivel_id": "pab-b-n2",
-      "codigo": "B-205",
-      "nombre": "Aula B-205",
-      "tipo": "aula",
-      "nodo_acceso_id": "N-B205"
-    },
-    {
       "id": "u-b-sshh-m",
       "nivel_id": "pab-b-n2",
       "codigo": "SSHH-M-2",
@@ -1853,33 +1830,37 @@
     },
     {
       "id": "u-b206",
+      "pabellon_id": "pab-c",
       "nivel_id": "pab-b-n2",
-      "codigo": "B-206",
-      "nombre": "Aula B-206",
+      "codigo": "C-206",
+      "nombre": "Aula C-206",
       "tipo": "aula",
       "nodo_acceso_id": "N-B206"
     },
     {
       "id": "u-b207",
+      "pabellon_id": "pab-c",
       "nivel_id": "pab-b-n2",
-      "codigo": "B-207",
-      "nombre": "Aula B-207",
+      "codigo": "C-207",
+      "nombre": "Aula C-207",
       "tipo": "aula",
       "nodo_acceso_id": "N-B207"
     },
     {
       "id": "u-b208",
+      "pabellon_id": "pab-c",
       "nivel_id": "pab-b-n2",
-      "codigo": "B-208",
-      "nombre": "Aula B-208",
+      "codigo": "C-208",
+      "nombre": "Aula C-208",
       "tipo": "aula",
       "nodo_acceso_id": "N-B208"
     },
     {
       "id": "u-b209",
+      "pabellon_id": "pab-c",
       "nivel_id": "pab-b-n2",
-      "codigo": "B-209",
-      "nombre": "Aula B-209",
+      "codigo": "C-209",
+      "nombre": "Aula C-209",
       "tipo": "aula",
       "nodo_acceso_id": "N-B209"
     },
@@ -2049,6 +2030,38 @@
     }
   ],
   "alias": [
+    {
+      "ubicacion_id": "u-b206",
+      "termino": "b-206"
+    },
+    {
+      "ubicacion_id": "u-b206",
+      "termino": "aula b-206"
+    },
+    {
+      "ubicacion_id": "u-b207",
+      "termino": "b-207"
+    },
+    {
+      "ubicacion_id": "u-b207",
+      "termino": "aula b-207"
+    },
+    {
+      "ubicacion_id": "u-b208",
+      "termino": "b-208"
+    },
+    {
+      "ubicacion_id": "u-b208",
+      "termino": "aula b-208"
+    },
+    {
+      "ubicacion_id": "u-b209",
+      "termino": "b-209"
+    },
+    {
+      "ubicacion_id": "u-b209",
+      "termino": "aula b-209"
+    },
     {
       "ubicacion_id": "u-a204",
       "termino": "lab 4"
@@ -2248,32 +2261,32 @@
     {
       "id": "pr-b-5",
       "nodo_id": "N-B-PAS-2",
-      "descripcion": "Pasillo frente a aulas B-204 y B-205"
+      "descripcion": "Pasillo frente a Aula B-204"
     },
     {
       "id": "pr-b-6",
       "nodo_id": "N-B-SSHH-M",
-      "descripcion": "Servicios higiénicos de mujeres (al lado del aula B-205)"
+      "descripcion": "Servicios higiénicos de mujeres (sector servicios Pabellón B)"
     },
     {
       "id": "pr-b-7",
       "nodo_id": "N-B-ESC-CARACOL-2",
-      "descripcion": "Escaleras estilo caracol (conecta a nivel 1 y nivel 3)"
+      "descripcion": "Puente conector con escalera caracol (conexión Pabellón B ⇄ Pabellón C)"
     },
     {
       "id": "pr-b-8",
       "nodo_id": "N-B-SSHH-H",
-      "descripcion": "Servicios higiénicos de hombres (al frente de escaleras caracol)"
+      "descripcion": "Servicios higiénicos de hombres (frente al puente conector)"
     },
     {
       "id": "pr-b-9",
       "nodo_id": "N-B-PAS-PAR-1",
-      "descripcion": "Pasillo en ala paralela frente a aulas B-206 y B-207"
+      "descripcion": "Pasillo en Pabellón C frente a aulas C-206 y C-207"
     },
     {
       "id": "pr-b-10",
       "nodo_id": "N-B-PAS-PAR-2",
-      "descripcion": "Pasillo en ala paralela frente a aulas B-208 y B-209"
+      "descripcion": "Pasillo en Pabellón C frente a aulas C-208 y C-209"
     }
   ],
   "bloqueos_arista": []

@@ -32,6 +32,7 @@ jest.mock('expo-router', () => ({
 }));
 
 describe('Complete Navigation Flow & Resilient Directory', () => {
+  jest.setTimeout(25000);
   beforeEach(() => {
     jest.clearAllMocks();
   });

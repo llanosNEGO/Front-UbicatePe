@@ -37,14 +37,14 @@ export const PABELLON_B_INDOOR_GEOJSON: IndoorFeatureCollection = {
     // =========================================================================
     // NIVEL 2 - PLANTA DE ACCESO / ENTRADA PRINCIPAL
     // =========================================================================
-    // Pasillo Sur Nivel 2
+    // Bloque 1: Pabellón B · Ala Sur (Engloba pasillo, entrada y 3 aulas: B-202 a B-204)
     {
       type: 'Feature',
       id: 'corridor-n2-sur',
       properties: {
-        id: 'CORR-N2-SUR',
-        codigo: 'CORR-N2-S',
-        name: 'Pasillo Principal Nivel 2',
+        id: 'SEC-N2-PAB-B',
+        codigo: 'PAB-B',
+        name: 'Pabellón B (Ala Sur)',
         level: 2,
         tipo: 'corredor',
         indoor: 'corridor',
@@ -52,35 +52,35 @@ export const PABELLON_B_INDOOR_GEOJSON: IndoorFeatureCollection = {
       },
       geometry: {
         type: 'Polygon',
-        coordinates: [[[20, 185], [420, 185], [420, 211], [20, 211], [20, 185]]],
+        coordinates: [[[14, 178], [450, 178], [450, 278], [14, 278], [14, 178]]],
       },
     },
-    // Pasillo Vertical Conector Nivel 2
+    // Puente Conector: Sección pequeña de la escalera (Conecta Pabellón B con Pabellón C)
     {
       type: 'Feature',
       id: 'corridor-n2-vert',
       properties: {
-        id: 'CORR-N2-VERT',
-        codigo: 'CORR-N2-V',
-        name: 'Conector Vertical Nivel 2',
+        id: 'SEC-N2-PUENTE',
+        codigo: 'PUENTE-BC',
+        name: 'Puente Conector (Escalera B ⇄ C)',
         level: 2,
         tipo: 'corredor',
         indoor: 'corridor',
-        fillColor: '#EDF2F7',
+        fillColor: '#E2E8F0',
       },
       geometry: {
         type: 'Polygon',
-        coordinates: [[[396, 100], [422, 100], [422, 211], [396, 211], [396, 100]]],
+        coordinates: [[[388, 128], [446, 128], [446, 182], [388, 182], [388, 128]]],
       },
     },
-    // Pasillo Paralelo Norte Nivel 2
+    // Bloque 2: Pabellón C · Ala Norte (Engloba pasillo norte y aulas C-206 a C-209)
     {
       type: 'Feature',
       id: 'corridor-n2-norte',
       properties: {
-        id: 'CORR-N2-NORTE',
-        codigo: 'CORR-N2-N',
-        name: 'Pasillo Norte Paralelo Nivel 2',
+        id: 'SEC-N2-PAB-C',
+        codigo: 'PAB-C',
+        name: 'Pabellón C (Ala Norte)',
         level: 2,
         tipo: 'corredor',
         indoor: 'corridor',
@@ -88,119 +88,97 @@ export const PABELLON_B_INDOOR_GEOJSON: IndoorFeatureCollection = {
       },
       geometry: {
         type: 'Polygon',
-        coordinates: [[[160, 100], [422, 100], [422, 126], [160, 126], [160, 100]]],
+        coordinates: [[[160, 44], [450, 44], [450, 130], [160, 130], [160, 44]]],
       },
     },
 
-    // Aulas y Ambientes Nivel 2 (Sur)
+    // Aulas y Ambientes Nivel 2 (Pabellón B - Ala Sur)
     {
       type: 'Feature',
       id: 'n2-ascensor',
-      properties: { id: 'ASC-B2', codigo: 'ASC-B2', name: 'Ascensor Principal N2', level: 2, tipo: 'ascensor', indoor: 'vertical_transit', sublabel: 'Ascensor' },
+      properties: { id: 'ASC-B2', codigo: 'ASC-B2', name: 'Ascensor Principal N2', level: 2, tipo: 'ascensor', indoor: 'vertical_transit', sublabel: 'Pab. B' },
       geometry: { type: 'Polygon', coordinates: [[[78, 220], [124, 220], [124, 272], [78, 272], [78, 220]]] },
     },
     {
       type: 'Feature',
       id: 'n2-escaleras',
-      properties: { id: 'ESC-B2', codigo: 'ESC-B2', name: 'Escaleras Principales N2', level: 2, tipo: 'escalera', indoor: 'vertical_transit', sublabel: 'Escalera' },
+      properties: { id: 'ESC-B2', codigo: 'ESC-B2', name: 'Escaleras Principales N2', level: 2, tipo: 'escalera', indoor: 'vertical_transit', sublabel: 'Pab. B' },
       geometry: { type: 'Polygon', coordinates: [[[124, 220], [170, 220], [170, 272], [124, 272], [124, 220]]] },
     },
     {
       type: 'Feature',
       id: 'n2-b202',
-      properties: { id: 'B-202', codigo: 'B-202', name: 'Aula B-202', level: 2, tipo: 'aula', indoor: 'room' },
+      properties: { id: 'B-202', codigo: 'B-202', name: 'Aula B-202', level: 2, tipo: 'aula', indoor: 'room', sublabel: 'Pab. B' },
       geometry: { type: 'Polygon', coordinates: [[[170, 220], [224, 220], [224, 272], [170, 272], [170, 220]]] },
     },
     {
       type: 'Feature',
       id: 'n2-b203',
-      properties: { id: 'B-203', codigo: 'B-203', name: 'Aula B-203', level: 2, tipo: 'aula', indoor: 'room' },
+      properties: { id: 'B-203', codigo: 'B-203', name: 'Aula B-203', level: 2, tipo: 'aula', indoor: 'room', sublabel: 'Pab. B' },
       geometry: { type: 'Polygon', coordinates: [[[224, 220], [278, 220], [278, 272], [224, 272], [224, 220]]] },
     },
     {
       type: 'Feature',
       id: 'n2-b204',
-      properties: { id: 'B-204', codigo: 'B-204', name: 'Aula B-204', level: 2, tipo: 'aula', indoor: 'room' },
+      properties: { id: 'B-204', codigo: 'B-204', name: 'Aula B-204', level: 2, tipo: 'aula', indoor: 'room', sublabel: 'Pab. B' },
       geometry: { type: 'Polygon', coordinates: [[[278, 220], [332, 220], [332, 272], [278, 272], [278, 220]]] },
     },
     {
       type: 'Feature',
-      id: 'n2-b205',
-      properties: { id: 'B-205', codigo: 'B-205', name: 'Aula B-205', level: 2, tipo: 'aula', indoor: 'room' },
-      geometry: { type: 'Polygon', coordinates: [[[332, 220], [386, 220], [386, 272], [332, 272], [332, 220]]] },
-    },
-    {
-      type: 'Feature',
       id: 'n2-sshh-m',
-      properties: { id: 'SSHH-M', codigo: 'SSHH-M', name: 'Servicios Mujeres N2', level: 2, tipo: 'bano', indoor: 'room', sublabel: 'Mujeres' },
+      properties: { id: 'SSHH-M', codigo: 'SSHH-M', name: 'Servicios Mujeres N2', level: 2, tipo: 'bano', indoor: 'room', sublabel: 'Pab. B' },
       geometry: { type: 'Polygon', coordinates: [[[388, 220], [444, 220], [444, 272], [388, 272], [388, 220]]] },
     },
+    // Puente Conector: Escalera caracol interpabellón
     {
       type: 'Feature',
       id: 'n2-esc-caracol',
-      properties: { id: 'ESC-CARACOL', codigo: 'ESC-CARACOL', name: 'Escaleras Caracol N2', level: 2, tipo: 'escalera', indoor: 'vertical_transit', sublabel: 'N1 ⇄ N3' },
-      geometry: { type: 'Polygon', coordinates: [[[388, 136], [444, 136], [444, 182], [388, 182], [388, 136]]] },
+      properties: { id: 'ESC-CARACOL', codigo: 'ESC-CARACOL', name: 'Escalera Puente Interpabellón', level: 2, tipo: 'escalera', indoor: 'vertical_transit', sublabel: 'Puente B ⇄ C' },
+      geometry: { type: 'Polygon', coordinates: [[[390, 134], [444, 134], [444, 178], [390, 178], [390, 134]]] },
     },
+    // Aulas y Ambientes Nivel 2 (Pabellón C - Ala Norte)
     {
       type: 'Feature',
       id: 'n2-sshh-h',
-      properties: { id: 'SSHH-H', codigo: 'SSHH-H', name: 'Servicios Hombres N2', level: 2, tipo: 'bano', indoor: 'room', sublabel: 'Hombres' },
+      properties: { id: 'SSHH-H', codigo: 'SSHH-H', name: 'Servicios Hombres N2', level: 2, tipo: 'bano', indoor: 'room', sublabel: 'Pab. C' },
       geometry: { type: 'Polygon', coordinates: [[[388, 50], [444, 50], [444, 102], [388, 102], [388, 50]]] },
     },
-    // Aulas Nivel 2 (Norte Paralelo)
     {
       type: 'Feature',
-      id: 'n2-b206',
-      properties: { id: 'B-206', codigo: 'B-206', name: 'Aula B-206', level: 2, tipo: 'aula', indoor: 'room' },
+      id: 'n2-c206',
+      properties: { id: 'C-206', codigo: 'C-206', name: 'Aula C-206', level: 2, tipo: 'aula', indoor: 'room', sublabel: 'Pab. C' },
       geometry: { type: 'Polygon', coordinates: [[[332, 50], [386, 50], [386, 102], [332, 102], [332, 50]]] },
     },
     {
       type: 'Feature',
-      id: 'n2-b207',
-      properties: { id: 'B-207', codigo: 'B-207', name: 'Aula B-207', level: 2, tipo: 'aula', indoor: 'room' },
+      id: 'n2-c207',
+      properties: { id: 'C-207', codigo: 'C-207', name: 'Aula C-207', level: 2, tipo: 'aula', indoor: 'room', sublabel: 'Pab. C' },
       geometry: { type: 'Polygon', coordinates: [[[278, 50], [332, 50], [332, 102], [278, 102], [278, 50]]] },
     },
     {
       type: 'Feature',
-      id: 'n2-b208',
-      properties: { id: 'B-208', codigo: 'B-208', name: 'Aula B-208', level: 2, tipo: 'aula', indoor: 'room' },
+      id: 'n2-c208',
+      properties: { id: 'C-208', codigo: 'C-208', name: 'Aula C-208', level: 2, tipo: 'aula', indoor: 'room', sublabel: 'Pab. C' },
       geometry: { type: 'Polygon', coordinates: [[[224, 50], [278, 50], [278, 102], [224, 102], [224, 50]]] },
     },
     {
       type: 'Feature',
-      id: 'n2-b209',
-      properties: { id: 'B-209', codigo: 'B-209', name: 'Aula B-209', level: 2, tipo: 'aula', indoor: 'room' },
+      id: 'n2-c209',
+      properties: { id: 'C-209', codigo: 'C-209', name: 'Aula C-209', level: 2, tipo: 'aula', indoor: 'room', sublabel: 'Pab. C' },
       geometry: { type: 'Polygon', coordinates: [[[170, 50], [224, 50], [224, 102], [170, 102], [170, 50]]] },
     },
 
     // =========================================================================
     // NIVEL 1 - PLANTA INFERIOR
     // =========================================================================
-    // Hall y Pasillo Sur Nivel 1
-    {
-      type: 'Feature',
-      id: 'corridor-n1-hall',
-      properties: {
-        id: 'CORR-N1-HALL',
-        codigo: 'HALL-N1',
-        name: 'Hall de Entrada Nivel 1',
-        level: 1,
-        tipo: 'corredor',
-        indoor: 'corridor',
-        fillColor: '#E9EFF5',
-      },
-      geometry: {
-        type: 'Polygon',
-        coordinates: [[[20, 166], [214, 166], [214, 211], [20, 211], [20, 166]]],
-      },
-    },
+    // Sección Pabellón B · Ala Sur Nivel 1 (Engloba hall de acceso, pasillo y aulas B102-B104)
     {
       type: 'Feature',
       id: 'corridor-n1-sur',
       properties: {
-        id: 'CORR-N1-SUR',
-        codigo: 'CORR-N1-S',
-        name: 'Pasillo Principal Nivel 1',
+        id: 'SEC-N1-SUR',
+        codigo: 'SEC-N1-S',
+        name: 'Sección Pabellón B · Ala Sur Nivel 1',
         level: 1,
         tipo: 'corredor',
         indoor: 'corridor',
@@ -208,16 +186,35 @@ export const PABELLON_B_INDOOR_GEOJSON: IndoorFeatureCollection = {
       },
       geometry: {
         type: 'Polygon',
-        coordinates: [[[20, 185], [420, 185], [420, 211], [20, 211], [20, 185]]],
+        coordinates: [[[14, 166], [450, 166], [450, 278], [14, 278], [14, 166]]],
       },
     },
+    // Sección Pabellón B · Conector Este Nivel 1
+    {
+      type: 'Feature',
+      id: 'corridor-n1-hall',
+      properties: {
+        id: 'SEC-N1-VERT',
+        codigo: 'SEC-N1-V',
+        name: 'Sección Pabellón B · Conector Este Nivel 1',
+        level: 1,
+        tipo: 'corredor',
+        indoor: 'corridor',
+        fillColor: '#EDF2F7',
+      },
+      geometry: {
+        type: 'Polygon',
+        coordinates: [[[382, 44], [450, 44], [450, 278], [382, 278], [382, 44]]],
+      },
+    },
+    // Sección Pabellón B · Ala Norte Nivel 1 (Engloba pasillo norte, Salón Recreativo, Auditorio y SSHH)
     {
       type: 'Feature',
       id: 'corridor-n1-norte',
       properties: {
-        id: 'CORR-N1-NORTE',
-        codigo: 'CORR-N1-N',
-        name: 'Pasillo Norte Nivel 1',
+        id: 'SEC-N1-NORTE',
+        codigo: 'SEC-N1-N',
+        name: 'Sección Pabellón B · Ala Norte Nivel 1',
         level: 1,
         tipo: 'corredor',
         indoor: 'corridor',
@@ -225,7 +222,7 @@ export const PABELLON_B_INDOOR_GEOJSON: IndoorFeatureCollection = {
       },
       geometry: {
         type: 'Polygon',
-        coordinates: [[[50, 100], [422, 100], [422, 126], [50, 126], [50, 100]]],
+        coordinates: [[[36, 44], [450, 44], [450, 132], [36, 132], [36, 44]]],
       },
     },
 
@@ -303,6 +300,109 @@ export const PABELLON_B_INDOOR_GEOJSON: IndoorFeatureCollection = {
       id: 'n1-sshh-m',
       properties: { id: 'SSHH-M-1', codigo: 'SSHH-M-1', name: 'Servicios Mujeres N1', level: 1, tipo: 'bano', indoor: 'room', sublabel: 'Mujeres' },
       geometry: { type: 'Polygon', coordinates: [[[320, 50], [382, 50], [382, 102], [320, 102], [320, 50]]] },
+    },
+
+    // =========================================================================
+    // NIVEL 3 - PLANTA SUPERIOR
+    // =========================================================================
+    // Bloque 1: Pabellón B · Ala Sur Nivel 3
+    {
+      type: 'Feature',
+      id: 'corridor-n3-sur',
+      properties: { id: 'SEC-N3-PAB-B', codigo: 'PAB-B', name: 'Pabellón B (Ala Sur Nivel 3)', level: 3, tipo: 'corredor', indoor: 'corridor', fillColor: '#EDF2F7' },
+      geometry: { type: 'Polygon', coordinates: [[[14, 178], [450, 178], [450, 278], [14, 278], [14, 178]]] },
+    },
+    // Puente Conector Nivel 3 (Sección de escalera)
+    {
+      type: 'Feature',
+      id: 'corridor-n3-vert',
+      properties: { id: 'SEC-N3-PUENTE', codigo: 'PUENTE-BC', name: 'Puente Conector (Escalera B ⇄ C)', level: 3, tipo: 'corredor', indoor: 'corridor', fillColor: '#E2E8F0' },
+      geometry: { type: 'Polygon', coordinates: [[[388, 128], [446, 128], [446, 182], [388, 182], [388, 128]]] },
+    },
+    // Bloque 2: Pabellón C · Ala Norte Nivel 3
+    {
+      type: 'Feature',
+      id: 'corridor-n3-norte',
+      properties: { id: 'SEC-N3-PAB-C', codigo: 'PAB-C', name: 'Pabellón C (Ala Norte Nivel 3)', level: 3, tipo: 'corredor', indoor: 'corridor', fillColor: '#EDF2F7' },
+      geometry: { type: 'Polygon', coordinates: [[[160, 44], [450, 44], [450, 130], [160, 130], [160, 44]]] },
+    },
+    {
+      type: 'Feature',
+      id: 'n3-ascensor',
+      properties: { id: 'ASC-B3', codigo: 'ASC-B3', name: 'Ascensor N3', level: 3, tipo: 'ascensor', indoor: 'vertical_transit', sublabel: 'Pab. B' },
+      geometry: { type: 'Polygon', coordinates: [[[78, 220], [124, 220], [124, 272], [78, 272], [78, 220]]] },
+    },
+    {
+      type: 'Feature',
+      id: 'n3-escaleras',
+      properties: { id: 'ESC-B3', codigo: 'ESC-B3', name: 'Escaleras N3', level: 2, tipo: 'escalera', indoor: 'vertical_transit', sublabel: 'Pab. B' },
+      geometry: { type: 'Polygon', coordinates: [[[124, 220], [170, 220], [170, 272], [124, 272], [124, 220]]] },
+    },
+    {
+      type: 'Feature',
+      id: 'n3-b301',
+      properties: { id: 'B-301', codigo: 'B-301', name: 'Aula B-301', level: 3, tipo: 'aula', indoor: 'room', sublabel: 'Pab. B' },
+      geometry: { type: 'Polygon', coordinates: [[[170, 220], [224, 220], [224, 272], [170, 272], [170, 220]]] },
+    },
+    {
+      type: 'Feature',
+      id: 'n3-b302',
+      properties: { id: 'B-302', codigo: 'B-302', name: 'Aula B-302', level: 3, tipo: 'aula', indoor: 'room', sublabel: 'Pab. B' },
+      geometry: { type: 'Polygon', coordinates: [[[224, 220], [278, 220], [278, 272], [224, 272], [224, 220]]] },
+    },
+    {
+      type: 'Feature',
+      id: 'n3-b303',
+      properties: { id: 'B-303', codigo: 'B-303', name: 'Aula B-303', level: 3, tipo: 'aula', indoor: 'room', sublabel: 'Pab. B' },
+      geometry: { type: 'Polygon', coordinates: [[[278, 220], [332, 220], [332, 272], [278, 272], [278, 220]]] },
+    },
+    {
+      type: 'Feature',
+      id: 'n3-b304',
+      properties: { id: 'B-304', codigo: 'B-304', name: 'Aula B-304', level: 3, tipo: 'aula', indoor: 'room', sublabel: 'Pab. B' },
+      geometry: { type: 'Polygon', coordinates: [[[332, 220], [386, 220], [386, 272], [332, 272], [332, 220]]] },
+    },
+    {
+      type: 'Feature',
+      id: 'n3-sshh-m',
+      properties: { id: 'SSHH-M-3', codigo: 'SSHH-M-3', name: 'Servicios Mujeres N3', level: 3, tipo: 'bano', indoor: 'room', sublabel: 'Pab. B' },
+      geometry: { type: 'Polygon', coordinates: [[[388, 220], [444, 220], [444, 272], [388, 272], [388, 220]]] },
+    },
+    {
+      type: 'Feature',
+      id: 'n3-esc-caracol',
+      properties: { id: 'ESC-CARACOL-3', codigo: 'ESC-CARACOL-3', name: 'Escalera Puente Interpabellón N3', level: 3, tipo: 'escalera', indoor: 'vertical_transit', sublabel: 'Puente B ⇄ C' },
+      geometry: { type: 'Polygon', coordinates: [[[390, 134], [444, 134], [444, 178], [390, 178], [390, 134]]] },
+    },
+    {
+      type: 'Feature',
+      id: 'n3-sshh-h',
+      properties: { id: 'SSHH-H-3', codigo: 'SSHH-H-3', name: 'Servicios Hombres N3', level: 3, tipo: 'bano', indoor: 'room', sublabel: 'Pab. C' },
+      geometry: { type: 'Polygon', coordinates: [[[388, 50], [444, 50], [444, 102], [388, 102], [388, 50]]] },
+    },
+    {
+      type: 'Feature',
+      id: 'n3-c305',
+      properties: { id: 'C-305', codigo: 'C-305', name: 'Aula C-305', level: 3, tipo: 'aula', indoor: 'room', sublabel: 'Pab. C' },
+      geometry: { type: 'Polygon', coordinates: [[[332, 50], [386, 50], [386, 102], [332, 102], [332, 50]]] },
+    },
+    {
+      type: 'Feature',
+      id: 'n3-c306',
+      properties: { id: 'C-306', codigo: 'C-306', name: 'Aula C-306', level: 3, tipo: 'aula', indoor: 'room', sublabel: 'Pab. C' },
+      geometry: { type: 'Polygon', coordinates: [[[278, 50], [332, 50], [332, 102], [278, 102], [278, 50]]] },
+    },
+    {
+      type: 'Feature',
+      id: 'n3-c307',
+      properties: { id: 'C-307', codigo: 'C-307', name: 'Aula C-307', level: 3, tipo: 'aula', indoor: 'room', sublabel: 'Pab. C' },
+      geometry: { type: 'Polygon', coordinates: [[[224, 50], [278, 50], [278, 102], [224, 102], [224, 50]]] },
+    },
+    {
+      type: 'Feature',
+      id: 'n3-c308',
+      properties: { id: 'C-308', codigo: 'C-308', name: 'Aula C-308', level: 3, tipo: 'aula', indoor: 'room', sublabel: 'Pab. C' },
+      geometry: { type: 'Polygon', coordinates: [[[170, 50], [224, 50], [224, 102], [170, 102], [170, 50]]] },
     },
   ],
 };

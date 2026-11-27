@@ -183,7 +183,7 @@ export const GeoJsonIndoorMap: React.FC<GeoJsonIndoorMapProps> = ({
             </LinearGradient>
           </Defs>
 
-          {/* 1. Capa de Pasillos GeoJSON */}
+          {/* 1. Capa de Sección de Pabellón GeoJSON (Planta Arquitectónica que Engloba Aulas) */}
           {corridorFeatures.map((f) => {
             const points = f.geometry.coordinates[0].map((c) => `${c[0]},${c[1]}`).join(' ');
             return (
@@ -191,11 +191,38 @@ export const GeoJsonIndoorMap: React.FC<GeoJsonIndoorMapProps> = ({
                 key={f.id}
                 points={points}
                 fill={f.properties.fillColor || '#EDF2F7'}
-                stroke="#D8E2EC"
-                strokeWidth={1}
+                stroke="#CBD5E1"
+                strokeWidth={1.5}
+                strokeLinejoin="round"
               />
             );
           })}
+
+          {/* Demarcación y Rótulos de Secciones: Pabellón B, Pabellón C, Patio Central y Puente */}
+          <G>
+            {/* Rótulo Pabellón C (Bloque Norte) */}
+            <Rect x={160} y={36} width={68} height={14} rx={4} fill="#0E1B2C" />
+            <SvgText x={194} y={46.5} fontSize={7.5} fontWeight="800" fill="#1FC8B2" textAnchor="middle">
+              PABELLÓN C
+            </SvgText>
+
+            {/* Rótulo Pabellón B (Bloque Sur) */}
+            <Rect x={14} y={166} width={68} height={14} rx={4} fill="#0E1B2C" />
+            <SvgText x={48} y={176.5} fontSize={7.5} fontWeight="800" fill="#1FC8B2" textAnchor="middle">
+              PABELLÓN B
+            </SvgText>
+
+            {/* Patio Central - Espacio abierto entre ambos pabellones */}
+            <SvgText x={240} y={155} fontSize={8.5} fontWeight="800" fill="#94A3B8" textAnchor="middle">
+              · PATIO CENTRAL ·
+            </SvgText>
+
+            {/* Indicador de Puente Conector en la sección de escaleras */}
+            <Rect x={388} y={128} width={58} height={54} rx={6} fill="none" stroke="#94A3B8" strokeWidth={1} strokeDasharray="3 3" />
+            <SvgText x={417} y={133} fontSize={6} fontWeight="800" fill="#475569" textAnchor="middle">
+              PUENTE B ⇄ C
+            </SvgText>
+          </G>
 
           {/* 2. Capa de Extrusión Isométrica 2.5D (Volumen y Relieve Arquitectónico) */}
           {roomFeatures.map((f) => {
@@ -316,17 +343,17 @@ export const GeoJsonIndoorMap: React.FC<GeoJsonIndoorMapProps> = ({
             </SvgText>
           </G>
 
-          {/* 5. Ruta Guiada Dinámica con Flujo de Pulsos Animados */}
+          {/* 5. Ruta Guiada Dinámica con Flujo de Pulsos Animados (Sin sombra negra tosca) */}
           {showRoute && routeGeometry && (
             <G>
-              {/* Línea base de ruta */}
+              {/* Halo sutil de fondo de la ruta en color turquesa institucional */}
               <Path
                 d={routeGeometry.pathD}
                 fill="none"
-                stroke="#0E1B2C"
-                strokeWidth={5}
+                stroke="#1FC8B2"
+                strokeWidth={6}
                 strokeLinecap="round"
-                strokeOpacity={0.25}
+                strokeOpacity={0.22}
               />
               {/* Línea animada con pulso dinámico */}
               <Path

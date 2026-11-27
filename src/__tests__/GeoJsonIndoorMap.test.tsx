@@ -9,12 +9,13 @@ describe('GeoJsonIndoorMap Integration', () => {
     expect(screen.getByText('B-202')).toBeTruthy();
     expect(screen.getByText('B-203')).toBeTruthy();
     expect(screen.getByText('B-204')).toBeTruthy();
-    expect(screen.getByText('B-205')).toBeTruthy();
     expect(screen.getByText('SSHH-M')).toBeTruthy();
     expect(screen.getByText('ESC-CARACOL')).toBeTruthy();
     expect(screen.getByText('SSHH-H')).toBeTruthy();
-    expect(screen.getByText('B-206')).toBeTruthy();
-    expect(screen.getByText('B-209')).toBeTruthy();
+    expect(screen.getByText('C-206')).toBeTruthy();
+    expect(screen.getByText('C-209')).toBeTruthy();
+    expect(screen.getByText('PABELLÓN B')).toBeTruthy();
+    expect(screen.getByText('PABELLÓN C')).toBeTruthy();
     expect(screen.getByText('ENT')).toBeTruthy();
   });
 
@@ -35,8 +36,8 @@ describe('GeoJsonIndoorMap Integration', () => {
   it('triggers onSelectRoom callback when a GeoJSON room polygon is tapped', async () => {
     const onSelect = jest.fn();
     await render(<GeoJsonIndoorMap floorNumber={2} selectedRoomId="B-202" onSelectRoom={onSelect} />);
-    const room = screen.getByText('B-205');
+    const room = screen.getByText('B-204');
     fireEvent.press(room);
-    expect(onSelect).toHaveBeenCalledWith('B-205', 'Aula B-205');
+    expect(onSelect).toHaveBeenCalledWith('B-204', 'Aula B-204');
   });
 });

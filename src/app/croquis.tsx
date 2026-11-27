@@ -19,7 +19,8 @@ export default function Croquis2DScreen() {
   const router = useRouter();
   const { preferences } = useApp();
   const [piso, setPiso] = useState<'1' | '2' | '3'>('2');
-  const [filtro, setFiltro] = useState<'todos' | 'labs' | 'aulas'>('todos');
+  const [filtro, setFiltro] = useState<string>('todos');
+  const pabellonesBase = useMemo(() => globalNavigationEngine.getData().pabellones, []);
   const [selectedRoom, setSelectedRoom] = useState<{ id: string; name: string }>({
     id: 'B-202',
     name: 'Aula B-202',
@@ -77,13 +78,13 @@ export default function Croquis2DScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={tw`pb-4 gap-3`}
       >
-        {/* Selector de Campus y Pabellón B */}
+        {/* Selector de Campus y Pabellones B y C */}
         <TouchableOpacity
           activeOpacity={0.85}
           style={tw`bg-white rounded-full min-h-[48px] px-4 flex-row items-center justify-between shadow-sm`}
         >
           <Text style={tw`text-[14px] font-medium text-[#0E1B2C]`}>
-            Campus Central · Pabellón B (Edificio B)
+            Campus Central · Pabellón B & C (Interconectados)
           </Text>
           <ChevronDownIcon size={20} color="#566579" />
         </TouchableOpacity>
@@ -107,24 +108,37 @@ export default function Croquis2DScreen() {
           />
         </View>
 
-        {/* Filtros de Tipos de Ambiente */}
-        <View style={tw`flex-row gap-2`}>
+        {/* Filtros de Pabellón y Secciones dinámicos desde la base de datos */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={tw`flex-row gap-2`}>
           <Chip
             variant={filtro === 'todos' ? 'tn' : 'default'}
             label="Todos"
             onPress={() => setFiltro('todos')}
           />
+          {pabellonesBase.map((p) => (
+            <Chip
+              key={p.id}
+              variant={filtro === p.id ? 'tn' : 'default'}
+              label={p.nombre}
+              onPress={() => {
+                setFiltro(p.id);
+                const first = globalNavigationEngine.getLocations().find((u) => {
+                  const lvl = globalNavigationEngine.getLevels().find((l) => l.id === u.nivel_id);
+                  return (u as any).pabellon_id === p.id || lvl?.pabellon_id === p.id;
+                });
+                if (first) setSelectedRoom({ id: first.codigo, name: first.nombre });
+              }}
+            />
+          ))}
           <Chip
-            variant={filtro === 'labs' ? 'tn' : 'default'}
-            label="Servicios & Escaleras"
-            onPress={() => setFiltro('labs')}
+            variant={filtro === 'puente' ? 'tn' : 'default'}
+            label="Puente & Escalera"
+            onPress={() => {
+              setFiltro('puente');
+              setSelectedRoom({ id: 'ESC-CARACOL', name: 'Escalera Puente Interpabellón' });
+            }}
           />
-          <Chip
-            variant={filtro === 'aulas' ? 'tn' : 'default'}
-            label="Aulas B202-B209"
-            onPress={() => setFiltro('aulas')}
-          />
-        </View>
+        </ScrollView>
 
         {/* Tarjeta con Croquis Indoor GeoJSON 2.5D conectado al Grafo */}
         <Card variant="white" className="p-3 items-center shadow-sm">

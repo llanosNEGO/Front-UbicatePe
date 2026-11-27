@@ -121,10 +121,12 @@ export function calculateDijkstraRoute(
   const totalDistance = pathEdges.reduce((acc, e) => acc + e.distancia_m, 0);
   const totalTime = pathEdges.reduce((acc, e) => acc + e.tiempo_s, 0);
 
-  // Check if multiple levels are involved
+  // Check if multiple physical floor levels are involved
   const originNode = nodesMap.get(originNodeId)!;
   const destNode = nodesMap.get(destinationNodeId)!;
-  const requiresFloorChange = originNode.nivel_id !== destNode.nivel_id;
+  const originLevel = data.niveles.find((l) => l.id === originNode.nivel_id);
+  const destLevel = data.niveles.find((l) => l.id === destNode.nivel_id);
+  const requiresFloorChange = (originLevel?.numero ?? 1) !== (destLevel?.numero ?? 1);
 
   // Generate turn-by-turn human readable steps
   const steps = generateRouteSteps(data, pathNodes, pathEdges);

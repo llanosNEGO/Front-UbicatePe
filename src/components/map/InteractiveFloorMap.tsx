@@ -33,69 +33,37 @@ interface InteractiveFloorMapProps {
   enableZoomControls?: boolean;
 }
 
-// -----------------------------------------------------------------------------------
-// PABELLÓN B (EDIFICIO B) - NIVEL 2 (Planta de Acceso / Entrada)
-// Ascensor y Escaleras Principales van PEGADOS a B-202, seguido de B-203, B-204, B-205.
-// Al lado de B-205: SSHH Mujeres, Escalera Caracol, SSHH Hombres al frente.
-// Paralelo a B-205: B-206, B-207, B-208, B-209.
-// -----------------------------------------------------------------------------------
-const PAB_B_NIVEL_2_ROOMS: RoomItem[] = [
-  // 1. Ascensor y Escalera principal (a la derecha de la entrada, PEGADOS y contiguos a B-202)
-  { id: 'ASC-B2', name: 'Ascensor Principal Nivel 2', x: 78, y: 220, width: 46, height: 52, textX: 101, textY: 246, pinX: 101, pinY: 205, tipo: 'ascensor', sublabel: 'Ascensor' },
-  { id: 'ESC-B2', name: 'Escaleras Principales Nivel 2', x: 124, y: 220, width: 46, height: 52, textX: 147, textY: 246, pinX: 147, pinY: 205, tipo: 'escalera', sublabel: 'Escalera' },
+import { PABELLON_B_INDOOR_GEOJSON } from '../../data/pabellon_b_indoor.geojson';
 
-  // 2. Aulas pegadas directamente después del ascensor y escalera (B-202 inicia en x:170 contiguo a ESC-B2)
-  { id: 'B-202', name: 'Aula B-202', x: 170, y: 220, width: 54, height: 52, textX: 197, textY: 246, pinX: 197, pinY: 205, tipo: 'aula' },
-  { id: 'B-203', name: 'Aula B-203', x: 224, y: 220, width: 54, height: 52, textX: 251, textY: 246, pinX: 251, pinY: 205, tipo: 'aula' },
-  { id: 'B-204', name: 'Aula B-204', x: 278, y: 220, width: 54, height: 52, textX: 305, textY: 246, pinX: 305, pinY: 205, tipo: 'aula' },
-  { id: 'B-205', name: 'Aula B-205', x: 332, y: 220, width: 54, height: 52, textX: 359, textY: 246, pinX: 359, pinY: 205, tipo: 'aula' },
-
-  // 3. Distribuidor de servicios y escalera caracol
-  { id: 'SSHH-M', name: 'Servicios Higiénicos Mujeres', x: 388, y: 220, width: 56, height: 52, textX: 416, textY: 246, pinX: 416, pinY: 205, tipo: 'bano', sublabel: 'Mujeres' },
-  { id: 'ESC-CARACOL', name: 'Escaleras Estilo Caracol', x: 388, y: 136, width: 56, height: 46, textX: 416, textY: 161, pinX: 416, pinY: 158, tipo: 'escalera', sublabel: 'N1 ⇄ N3' },
-  { id: 'SSHH-H', name: 'Servicios Higiénicos Hombres', x: 388, y: 50, width: 56, height: 52, textX: 416, textY: 77, pinX: 416, pinY: 110, tipo: 'bano', sublabel: 'Hombres' },
-
-  // 4. Ala paralela norte (frente a B-205..B-202)
-  { id: 'B-206', name: 'Aula B-206', x: 332, y: 50, width: 54, height: 52, textX: 359, textY: 77, pinX: 359, pinY: 110, tipo: 'aula' },
-  { id: 'B-207', name: 'Aula B-207', x: 278, y: 50, width: 54, height: 52, textX: 305, textY: 77, pinX: 305, pinY: 110, tipo: 'aula' },
-  { id: 'B-208', name: 'Aula B-208', x: 224, y: 50, width: 54, height: 52, textX: 251, textY: 77, pinX: 251, pinY: 110, tipo: 'aula' },
-  { id: 'B-209', name: 'Aula B-209', x: 170, y: 50, width: 54, height: 52, textX: 197, textY: 77, pinX: 197, pinY: 110, tipo: 'aula' },
-];
-
-// -----------------------------------------------------------------------------------
-// PABELLÓN B (EDIFICIO B) - NIVEL 1 (Primer Nivel / Piso Inferior)
-// - Espacio grande de entrada que conecta: ascensor, escalera, aula B-102, pasadizo
-//   principal y puerta de acceso general de la universidad.
-// - Siguiendo a la derecha: Pasadizo 1 con Consultorio 1 en la puerta de entrada -> Aula B-103.
-// - Siguiendo a la derecha: Pasadizo 2 con Consultorio 2 -> Aula B-104.
-// - Al frente del pasadizo 1 (ala norte): Salón Recreativo Universitario.
-// - Siguiendo después de B-104: Escalera a la derecha que conecta con Nivel 2.
-// - Al lado de la escalera: Servicio de hombres y pegado a su derecha servicio de mujeres.
-// - A la derecha de mujeres y antes del salón recreativo: Auditorio Universitario.
-// -----------------------------------------------------------------------------------
-const PAB_B_NIVEL_1_ROOMS: RoomItem[] = [
-  // 1. Núcleo Vertical y Hall de Entrada (Ala Sur)
-  { id: 'ASC-B1', name: 'Ascensor Principal Nivel 1', x: 68, y: 220, width: 44, height: 52, textX: 90, textY: 246, pinX: 90, pinY: 205, tipo: 'ascensor', sublabel: 'Ascensor' },
-  { id: 'ESC-B1', name: 'Escaleras Principales Nivel 1', x: 114, y: 220, width: 44, height: 52, textX: 136, textY: 246, pinX: 136, pinY: 205, tipo: 'escalera', sublabel: 'Escalera' },
-  { id: 'B-102', name: 'Aula B-102', x: 160, y: 220, width: 52, height: 52, textX: 186, textY: 246, pinX: 186, pinY: 205, tipo: 'aula' },
-
-  // 2. Pasadizo pequeño 1: Consultorio 1 y Aula B-103
-  { id: 'CONS-1', name: 'Consultorio Médico 1 (Tópico)', x: 216, y: 220, width: 48, height: 52, textX: 240, textY: 246, pinX: 240, pinY: 205, tipo: 'laboratorio', sublabel: 'Tópico' },
-  { id: 'B-103', name: 'Aula B-103', x: 268, y: 220, width: 52, height: 52, textX: 294, textY: 246, pinX: 294, pinY: 205, tipo: 'aula' },
-
-  // 3. Pasadizo pequeño 2: Consultorio 2 y Aula B-104
-  { id: 'CONS-2', name: 'Consultorio Académico 2', x: 324, y: 220, width: 48, height: 52, textX: 348, textY: 246, pinX: 348, pinY: 205, tipo: 'laboratorio', sublabel: 'Psicología' },
-  { id: 'B-104', name: 'Aula B-104', x: 376, y: 220, width: 52, height: 52, textX: 402, textY: 246, pinX: 402, pinY: 205, tipo: 'aula' },
-
-  // 4. Escalera derecha conectora con Nivel 2
-  { id: 'ESC-CARACOL-1', name: 'Escaleras a Nivel 2', x: 396, y: 136, width: 48, height: 46, textX: 420, textY: 161, pinX: 420, pinY: 158, tipo: 'escalera', sublabel: 'Sube N2' },
-
-  // 5. Ala Norte: Salón Recreativo, Auditorio, SSHH Hombres, SSHH Mujeres
-  { id: 'REC-1', name: 'Salón Recreativo Universitario', x: 44, y: 50, width: 92, height: 52, textX: 90, textY: 77, pinX: 90, pinY: 110, tipo: 'laboratorio', sublabel: 'Recreativo' },
-  { id: 'AUD-1', name: 'Auditorio Universitario Pabellón B', x: 142, y: 50, width: 104, height: 52, textX: 194, textY: 77, pinX: 194, pinY: 110, tipo: 'laboratorio', sublabel: 'Auditorio' },
-  { id: 'SSHH-H-1', name: 'Servicios Higiénicos Hombres N1', x: 254, y: 50, width: 62, height: 52, textX: 285, textY: 77, pinX: 285, pinY: 110, tipo: 'bano', sublabel: 'Hombres' },
-  { id: 'SSHH-M-1', name: 'Servicios Higiénicos Mujeres N1', x: 320, y: 50, width: 62, height: 52, textX: 351, textY: 77, pinX: 351, pinY: 110, tipo: 'bano', sublabel: 'Mujeres' },
-];
+// Mapeador dinámico desde la fuente única de datos estáticos GeoJSON
+function getRoomsFromIndoorGeoJson(level: number): RoomItem[] {
+  return PABELLON_B_INDOOR_GEOJSON.features
+    .filter((f) => f.properties.level === level && f.properties.indoor !== 'corridor')
+    .map((f) => {
+      const coords = f.geometry.coordinates[0];
+      const minX = Math.min(...coords.map((c) => c[0]));
+      const maxX = Math.max(...coords.map((c) => c[0]));
+      const minY = Math.min(...coords.map((c) => c[1]));
+      const maxY = Math.max(...coords.map((c) => c[1]));
+      const w = maxX - minX;
+      const h = maxY - minY;
+      const isSur = (minY + h / 2) > 180;
+      return {
+        id: f.properties.id,
+        name: f.properties.name,
+        x: minX,
+        y: minY,
+        width: w,
+        height: h,
+        textX: minX + w / 2,
+        textY: minY + h / 2 + 3,
+        pinX: minX + w / 2,
+        pinY: isSur ? minY - 10 : maxY + 10,
+        tipo: f.properties.tipo as any,
+        sublabel: f.properties.sublabel,
+      };
+    });
+}
 
 // PABELLÓN A (Legacy para pruebas)
 const FLOOR_2_ROOMS_A: RoomItem[] = [
@@ -131,12 +99,12 @@ export const InteractiveFloorMap: React.FC<InteractiveFloorMapProps> = ({
     Math.min(screenWidth - 56, 456)
   );
 
-  // Determinar habitaciones según pabellón y nivel
+  // Determinar habitaciones según pabellón y nivel mapeadas desde la fuente única de datos estáticos
   let currentRooms: RoomItem[];
   if (isA) {
     currentRooms = floorNumber === 1 ? FLOOR_1_ROOMS_A : FLOOR_2_ROOMS_A;
   } else {
-    currentRooms = floorNumber === 1 ? PAB_B_NIVEL_1_ROOMS : PAB_B_NIVEL_2_ROOMS;
+    currentRooms = getRoomsFromIndoorGeoJson(floorNumber);
   }
 
   const currentRoom = currentRooms.find((r) => r.id === selectedRoomId) || currentRooms[0];
@@ -267,7 +235,7 @@ export const InteractiveFloorMap: React.FC<InteractiveFloorMapProps> = ({
       } else if (currentRoom.id === 'ESC-CARACOL') {
         routePath = `M${originX} ${originY}H416V158`;
       } else {
-        // Ala paralela norte: B-206, B-207, B-208, B-209, SSHH-H (vía caracol)
+        // Ala paralela norte (Pabellón C): C-206, C-207, C-208, C-209, SSHH-H (vía puente conector)
         routePath = `M${originX} ${originY}H416V110H${currentRoom.pinX}`;
       }
     }
@@ -336,19 +304,35 @@ export const InteractiveFloorMap: React.FC<InteractiveFloorMapProps> = ({
         contentContainerStyle={tw`items-center justify-center`}
       >
         <Svg width={scaledWidth} height={scaledHeight} viewBox="0 35 456 250" testID="Svg">
-          {/* Pasillo Principal de Ingreso y Ala Sur (y: 185..211) */}
-          <Rect x={20} y={185} width={400} height={26} rx={8} fill="#F0F4F8" />
+          {/* Bloque 1: Pabellón B · Ala Sur (Engloba pasillo y aulas sur) */}
+          <Rect x={14} y={floorNumber === 1 ? 166 : 178} width={436} height={floorNumber === 1 ? 112 : 100} rx={10} fill="#EDF2F7" stroke="#CBD5E1" strokeWidth={1.5} />
 
-          {/* Espacio amplio de entrada Nivel 1 (conecta ascensor, escalera, B-102 y acceso general) */}
-          {floorNumber === 1 && (
-            <Rect x={20} y={166} width={194} height={46} rx={10} fill="#E9EFF5" />
-          )}
+          {/* Puente Conector: Sección de la escalera caracol interpabellón */}
+          <Rect x={388} y={128} width={58} height={54} rx={6} fill="#E2E8F0" stroke="#94A3B8" strokeWidth={1} strokeDasharray="3 3" />
 
-          {/* Pasillo Vertical de Servicios y Escalera Caracol (x: 404..430) */}
-          <Rect x={404} y={100} width={26} height={110} rx={8} fill="#F0F4F8" />
+          {/* Bloque 2: Pabellón C · Ala Norte (Engloba pasillo norte y aulas C-206 a C-209) */}
+          <Rect x={floorNumber === 1 ? 36 : 160} y={44} width={floorNumber === 1 ? 414 : 290} height={86} rx={10} fill="#EDF2F7" stroke="#CBD5E1" strokeWidth={1.5} />
 
-          {/* Pasillo Ala Paralela Norte (y: 100..126) */}
-          <Rect x={floorNumber === 1 ? 50 : 160} y={100} width={floorNumber === 1 ? 380 : 270} height={26} rx={8} fill="#F0F4F8" />
+          {/* Rótulos y Demarcación de Secciones: Pabellón B, Pabellón C y Patio Central */}
+          <G>
+            <Rect x={160} y={36} width={68} height={14} rx={4} fill="#0E1B2C" />
+            <SvgText x={194} y={46.5} fontSize={7.5} fontWeight="800" fill="#1FC8B2" textAnchor="middle">
+              PABELLÓN C
+            </SvgText>
+
+            <Rect x={14} y={166} width={68} height={14} rx={4} fill="#0E1B2C" />
+            <SvgText x={48} y={176.5} fontSize={7.5} fontWeight="800" fill="#1FC8B2" textAnchor="middle">
+              PABELLÓN B
+            </SvgText>
+
+            <SvgText x={240} y={155} fontSize={8.5} fontWeight="800" fill="#94A3B8" textAnchor="middle">
+              · PATIO CENTRAL ·
+            </SvgText>
+
+            <SvgText x={417} y={133} fontSize={6} fontWeight="800" fill="#475569" textAnchor="middle">
+              PUENTE B ⇄ C
+            </SvgText>
+          </G>
 
           {/* Indicador de Puerta Principal (Nivel 2) o Acceso General (Nivel 1) */}
           <G>
@@ -428,10 +412,18 @@ export const InteractiveFloorMap: React.FC<InteractiveFloorMapProps> = ({
               <Path
                 d={routePath}
                 fill="none"
-                stroke="#0E1B2C"
-                strokeWidth={4}
+                stroke="#1FC8B2"
+                strokeWidth={5}
                 strokeLinecap="round"
-                strokeDasharray="2 7"
+                strokeOpacity={0.25}
+              />
+              <Path
+                d={routePath}
+                fill="none"
+                stroke="#0B6E62"
+                strokeWidth={3}
+                strokeLinecap="round"
+                strokeDasharray="4 6"
               />
               {/* Halo visual en Puerta Principal */}
               <Circle cx={originX} cy={originY} r={12} fill="#1FC8B2" fillOpacity={0.35} />
