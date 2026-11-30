@@ -36,6 +36,8 @@ export default function RutaScreen() {
   const [tiempoTotal, setTiempoTotal] = useState(0);
   const [esAccesible, setEsAccesible] = useState(true);
   const [nombreDestinoFinal, setNombreDestinoFinal] = useState('');
+  const [destIdFinal, setDestIdFinal] = useState<string>('u-a204');
+  const [origenIdFinal, setOrigenIdFinal] = useState<string>('N-ENTRADA');
 
   useEffect(() => {
     setLoading(true);
@@ -48,12 +50,26 @@ export default function RutaScreen() {
       dest = res.ubicacion_resuelta;
     }
     if (!dest) {
-      dest = globalNavigationEngine.getLocationById(defaultId)!;
+      dest = globalNavigationEngine.getLocationById(defaultId) || globalNavigationEngine.getLocations()[0];
     }
 
     setNombreDestinoFinal(dest.nombre);
+    setDestIdFinal(dest.id);
 
-    const calculatedRoute = globalNavigationEngine.calculateRouteByNodes('N-ENTRADA', dest.nodo_acceso_id, {
+    const data = globalNavigationEngine.getData();
+    const nivelDest = data.niveles.find((l) => l.id === dest.nivel_id);
+    const pabellonDest = data.pabellones.find((p) => p.id === nivelDest?.pabellon_id);
+
+    // Resolver dinámicamente el nodo de entrada adecuado para el destino
+    const campusNodes = data.nodos;
+    const entranceNode =
+      campusNodes.find((n) => n.tipo === 'entrada' && (nivelDest ? n.nivel_id === nivelDest.id : false)) ||
+      campusNodes.find((n) => n.tipo === 'entrada' && (pabellonDest ? n.nivel_id.startsWith(pabellonDest.id) : false)) ||
+      campusNodes.find((n) => n.tipo === 'entrada');
+    const originNode = entranceNode?.id || 'N-ENTRADA';
+    setOrigenIdFinal(originNode);
+
+    const calculatedRoute = globalNavigationEngine.calculateRouteByNodes(originNode, dest.nodo_acceso_id, {
       wheelchair: preferences?.accesible ?? false,
     });
 
@@ -62,7 +78,12 @@ export default function RutaScreen() {
       setTiempoTotal(calculatedRoute.tiempo_total_s);
       setEsAccesible(calculatedRoute.accesible_silla_ruedas);
 
-      const allNodesMap = new Map(globalNavigationEngine.getData().nodos.map((n) => [n.id, n]));
+      const allNodesMap = new Map(data.nodos.map((n) => [n.id, n]));
+
+      // Determinar dimensiones del plano del nivel dinámicamente
+      const levelNodes = data.nodos.filter((n) => n.nivel_id === (dest.nivel_id || 'pab-a-n1'));
+      const maxX = Math.max(354, ...levelNodes.map((n) => n.x));
+      const maxY = Math.max(280, ...levelNodes.map((n) => n.y));
 
       // 2. Prevention: Normalize node coordinates (0.0 to 1.0) for CroquisMap
       const mappedNodes: NodoRuta[] = calculatedRoute.nodos_ruta.map((nodeId) => {
@@ -72,27 +93,33 @@ export default function RutaScreen() {
 
         return {
           id: nodeId,
-          nivel_id: node?.nivel_id || 'pab-a-n1',
+          nivel_id: node?.nivel_id || dest.nivel_id || 'pab-a-n1',
           tipo: node?.tipo || 'pasillo',
           etiqueta: node?.etiqueta || null,
-          x: rawX > 1 ? Math.min(1, Math.max(0, rawX / 354)) : rawX,
-          y: rawY > 1 ? Math.min(1, Math.max(0, rawY / 280)) : rawY,
+          x: rawX > 1 ? Math.min(1, Math.max(0, rawX / maxX)) : rawX,
+          y: rawY > 1 ? Math.min(1, Math.max(0, rawY / maxY)) : rawY,
         };
       });
 
       setNodosRuta(mappedNodes);
 
-      const mappedPasos: PasoRuta[] = calculatedRoute.pasos.map((p) => ({
-        orden: p.paso_numero,
-        instruccion: p.instruccion,
-        tipo_conexion: (p.tipo === 'plano' ? 'pasillo' : p.tipo) as TipoConexion,
-        distancia_metros: p.distancia_m,
-        nivel_id: p.nivel_destino_numero === 1 ? 'pab-a-n1' : 'pab-a-n2',
-        cambio_nivel: p.nivel_origen_numero !== p.nivel_destino_numero,
-        punto_referencia: p.punto_referencia || null,
-        nodo_desde: p.nodo_origen_id,
-        nodo_hasta: p.nodo_destino_id,
-      }));
+      const mappedPasos: PasoRuta[] = calculatedRoute.pasos.map((p) => {
+        const targetLevel = data.niveles.find(
+          (l) => l.numero === p.nivel_destino_numero && (pabellonDest ? l.pabellon_id === pabellonDest.id : true)
+        );
+
+        return {
+          orden: p.paso_numero,
+          instruccion: p.instruccion,
+          tipo_conexion: (p.tipo === 'plano' ? 'pasillo' : p.tipo) as TipoConexion,
+          distancia_metros: p.distancia_m,
+          nivel_id: targetLevel?.id || dest.nivel_id,
+          cambio_nivel: p.nivel_origen_numero !== p.nivel_destino_numero,
+          punto_referencia: p.punto_referencia || null,
+          nodo_desde: p.nodo_origen_id,
+          nodo_hasta: p.nodo_destino_id,
+        };
+      });
 
       setPasos(mappedPasos);
     }
@@ -150,8 +177,8 @@ export default function RutaScreen() {
             router.push({
               pathname: '/guiado',
               params: {
-                destinoId: destinoId || 'u-a204',
-                origenNodeId: 'N-ENTRADA',
+                destinoId: destinoId || destIdFinal,
+                origenNodeId: origenIdFinal,
               },
             })
           }

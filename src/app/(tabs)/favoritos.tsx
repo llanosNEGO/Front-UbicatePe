@@ -6,6 +6,7 @@ import { useApp } from '../../context/AppContext';
 import { UbicacionCardView } from '../../components/chat/UbicacionCardView';
 import { BottomNavBar } from '../../components/ui/BottomNavBar';
 import { ArrowLeftIcon } from '../../components/ui/Icons';
+import { globalNavigationEngine } from '../../core/navigation/NavigationEngine';
 
 export default function FavoritosScreen() {
   const router = useRouter();
@@ -59,9 +60,18 @@ export default function FavoritosScreen() {
             onToggleFavorite={toggleFavorite}
             actionLabel="Trazar ruta"
             onSelect={() => {
+              const loc = globalNavigationEngine.getLocationById(item.id);
+              const data = globalNavigationEngine.getData();
+              const nivel = loc ? data.niveles.find((l) => l.id === loc.nivel_id) : undefined;
+              const pabellon = nivel ? data.pabellones.find((p) => p.id === nivel.pabellon_id) : undefined;
+              const entranceNode =
+                data.nodos.find((n) => n.tipo === 'entrada' && (nivel ? n.nivel_id === nivel.id : false)) ||
+                data.nodos.find((n) => n.tipo === 'entrada' && (pabellon ? n.nivel_id.startsWith(pabellon.id) : false)) ||
+                data.nodos.find((n) => n.tipo === 'entrada');
+
               router.push({
                 pathname: '/guiado',
-                params: { destinoId: item.id, origenNodeId: 'N-ENTRADA' },
+                params: { destinoId: item.id, origenNodeId: entranceNode?.id || 'N-ENTRADA' },
               });
             }}
           />

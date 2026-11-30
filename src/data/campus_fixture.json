@@ -17,19 +17,28 @@
       "id": "pab-b",
       "zona_id": "zona-academica",
       "codigo": "B",
-      "nombre": "Pabellón B (Central)"
+      "nombre": "Pabellón B (Central)",
+      "color_fondo": "#E6F7F5",
+      "color_borde": "#A1E5DB",
+      "color_texto": "#085047"
     },
     {
       "id": "pab-c",
       "zona_id": "zona-academica",
       "codigo": "C",
-      "nombre": "Pabellón C"
+      "nombre": "Pabellón C",
+      "color_fondo": "#EEF2FF",
+      "color_borde": "#C7D2FE",
+      "color_texto": "#3730A3"
     },
     {
       "id": "pab-a",
       "zona_id": "zona-academica",
       "codigo": "A",
-      "nombre": "Pabellón A (Facultad de Ingeniería)"
+      "nombre": "Pabellón A (Facultad de Ingeniería)",
+      "color_fondo": "#FEF3C7",
+      "color_borde": "#FDE68A",
+      "color_texto": "#92400E"
     }
   ],
   "niveles": [

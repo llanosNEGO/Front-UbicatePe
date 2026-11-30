@@ -24,34 +24,49 @@ export default function IndicacionesGuiadoScreen() {
   const params = useLocalSearchParams<{ destinoId?: string; origenNodeId?: string }>();
 
   // 2. Prevention: Recover destination and compute real route from NavigationEngine
-  const { destination, route, steps, isEdificioB, pabellonNombre, floorNumber } = useMemo(() => {
+  const { destination, route, steps, isEdificioB, pabellonNombre, floorNumber, buildingCode, pabellonColor } = useMemo(() => {
     const destId = params.destinoId || 'u-a204';
-    const dest = globalNavigationEngine.getLocationById(destId) || globalNavigationEngine.getLocationById('u-a204')!;
+    const dest = globalNavigationEngine.getLocationById(destId) || globalNavigationEngine.getLocations()[0];
 
-    const isB =
-      dest.codigo.startsWith('B-') ||
-      dest.codigo.startsWith('SSHH-M') ||
-      dest.codigo.startsWith('SSHH-H') ||
-      dest.codigo.startsWith('CONS-') ||
-      dest.codigo.startsWith('REC-') ||
-      dest.codigo.startsWith('AUD-') ||
-      dest.nivel_id?.startsWith('pab-b');
+    const data = globalNavigationEngine.getData();
+    const nivel = data.niveles.find((l) => l.id === dest.nivel_id);
+    const pabellon = data.pabellones.find((p) => p.id === nivel?.pabellon_id);
+    const building = pabellon?.codigo || 'B';
+    const floorNum = (nivel?.numero ?? 2) as 1 | 2 | 3;
+    const nombrePab = pabellon ? pabellon.nombre : 'Campus Central';
 
-    const originNode = params.origenNodeId || (isB ? 'N-B-ENTRADA' : 'N-ENTRADA');
+    // Determinar si cuenta con capa arquitectónica GeoJSON dedicada
+    const hasGeoJson = building === 'B' || building === 'C';
+
+    // Resolver dinámicamente el nodo de entrada más cercano al pabellón o general
+    const campusNodes = data.nodos;
+    const entranceNode =
+      campusNodes.find((n) => n.tipo === 'entrada' && (nivel ? n.nivel_id === nivel.id : false)) ||
+      campusNodes.find((n) => n.tipo === 'entrada' && (pabellon ? n.nivel_id.startsWith(pabellon.id) : false)) ||
+      campusNodes.find((n) => n.tipo === 'entrada');
+    const originNode = params.origenNodeId || entranceNode?.id || 'N-B-ENTRADA';
+
     const calculatedRoute = globalNavigationEngine.calculateRouteByNodes(originNode, dest.nodo_acceso_id, {
       wheelchair: preferences?.accesible ?? false,
     });
     const calculatedSteps = calculatedRoute?.pasos || [];
 
-    const floorNum = dest.nivel_id === 'pab-b-n1' ? 1 : dest.nivel_id === 'pab-b-n3' ? 3 : 2;
+    const pabellonColor = {
+      fondo: pabellon?.color_fondo || '#EDF2F7',
+      borde: pabellon?.color_borde || '#CBD5E1',
+      texto: pabellon?.color_texto || '#0E1B2C',
+      acento: pabellon?.color_borde || '#1FC8B2',
+    };
 
     return {
       destination: dest,
       route: calculatedRoute,
       steps: calculatedSteps,
-      isEdificioB: isB,
-      pabellonNombre: isB ? 'Pabellón B (Central)' : 'Pabellón A',
+      isEdificioB: hasGeoJson,
+      pabellonNombre: nombrePab,
       floorNumber: floorNum,
+      buildingCode: building,
+      pabellonColor,
     };
   }, [params.destinoId, params.origenNodeId, preferences.accesible]);
 
@@ -110,9 +125,25 @@ export default function IndicacionesGuiadoScreen() {
               <Text style={tw`text-[15px] font-bold text-[#0E1B2C]`}>
                 {destination.nombre} ({destination.codigo})
               </Text>
-              <Text style={tw`text-[12px] text-[#566579]`}>
-                {pabellonNombre} · Nivel {floorNumber}
-              </Text>
+              <View style={tw`flex-row items-center gap-1.5 mt-0.5`}>
+                <View
+                  style={[
+                    tw`px-2 py-0.5 rounded-full border flex-row items-center gap-1`,
+                    {
+                      backgroundColor: pabellonColor.fondo,
+                      borderColor: pabellonColor.borde,
+                    },
+                  ]}
+                >
+                  <View style={[tw`w-2 h-2 rounded-full`, { backgroundColor: pabellonColor.texto }]} />
+                  <Text style={[tw`text-[11px] font-bold`, { color: pabellonColor.texto }]}>
+                    {pabellonNombre}
+                  </Text>
+                </View>
+                <Text style={tw`text-[12px] text-[#566579]`}>
+                  · Nivel {floorNumber}
+                </Text>
+              </View>
             </View>
             <Chip
               variant="tn"
@@ -139,7 +170,7 @@ export default function IndicacionesGuiadoScreen() {
         <Card variant="white" className="p-2.5 items-center shadow-sm">
           <View style={tw`flex-row items-center justify-between w-full px-1.5 mb-2`}>
             <View style={tw`flex-row items-center gap-1.5`}>
-              <View style={tw`w-2 h-2 rounded-full bg-[#1FC8B2]`} />
+              <View style={[tw`w-2 h-2 rounded-full`, { backgroundColor: pabellonColor.texto }]} />
               <Text style={tw`text-[11px] font-bold text-[#0E1B2C]`}>
                 Mapa recortado a la ubicación ({destination.codigo})
               </Text>
@@ -149,14 +180,14 @@ export default function IndicacionesGuiadoScreen() {
           <View style={[tw`w-full overflow-hidden rounded-xl border border-[#E6ECF2] bg-[#F8FAFC]`, { height: 175 }]}>
             {isEdificioB ? (
               <GeoJsonIndoorMap
-                floorNumber={floorNumber as 1 | 2}
+                floorNumber={floorNumber}
                 selectedRoomId={destination.codigo}
                 enableZoomControls={false}
               />
             ) : (
               <InteractiveFloorMap
-                building="A"
-                floorNumber={destination.nivel_id === 'pab-a-n2' ? 2 : 1}
+                building={buildingCode as any}
+                floorNumber={floorNumber}
                 selectedRoomId={destination.codigo}
                 enableZoomControls={false}
               />

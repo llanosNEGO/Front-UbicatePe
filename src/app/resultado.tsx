@@ -21,19 +21,33 @@ export default function ResultadoUbicacionScreen() {
   const params = useLocalSearchParams<{ destinoId?: string }>();
 
   // 3. Prevention: Validate and fallback safely if destinoId is missing or invalid
-  const { ubicacion, route, nivelNombre } = useMemo(() => {
+  const { ubicacion, route, nivelNombre, pabellonNombre, originNodeId } = useMemo(() => {
     const defaultId = 'u-a204';
     const dest =
       (params.destinoId && globalNavigationEngine.getLocationById(params.destinoId)) ||
       globalNavigationEngine.getLocationById(defaultId)!;
 
-    const ruta = globalNavigationEngine.calculateRouteByNodes('N-ENTRADA', dest.nodo_acceso_id);
-    const nivel = dest.nivel_id === 'pab-a-n1' ? 'Piso 1' : 'Piso 2';
+    const data = globalNavigationEngine.getData();
+    const nivel = data.niveles.find((l) => l.id === dest.nivel_id);
+    const pabellon = data.pabellones.find((p) => p.id === nivel?.pabellon_id);
+    const nombrePab = pabellon?.codigo ? `Pabellón ${pabellon.codigo}` : (pabellon?.nombre.replace(/\s*\(.*\)/, '') || 'Pabellón');
+    const nombreNivel = nivel ? `Piso ${nivel.numero}` : 'Planta General';
+
+    const campusNodes = data.nodos;
+    const entranceNode =
+      campusNodes.find((n) => n.tipo === 'entrada' && (nivel ? n.nivel_id === nivel.id : false)) ||
+      campusNodes.find((n) => n.tipo === 'entrada' && (pabellon ? n.nivel_id.startsWith(pabellon.id) : false)) ||
+      campusNodes.find((n) => n.tipo === 'entrada');
+    const originNode = entranceNode?.id || 'N-ENTRADA';
+
+    const ruta = globalNavigationEngine.calculateRouteByNodes(originNode, dest.nodo_acceso_id);
 
     return {
       ubicacion: dest,
       route: ruta,
-      nivelNombre: nivel,
+      nivelNombre: nombreNivel,
+      pabellonNombre: nombrePab,
+      originNodeId: originNode,
     };
   }, [params.destinoId]);
 
@@ -105,8 +119,8 @@ export default function ResultadoUbicacionScreen() {
           </View>
 
           {/* Chips de ubicación */}
-          <View style={tw`flex-row gap-2`}>
-            <Chip variant="tn" label="Pabellón A" />
+          <View style={tw`flex-row gap-2 flex-wrap`}>
+            <Chip variant="tn" label={pabellonNombre} />
             <Chip label={nivelNombre} />
             <Chip label={`Tipo: ${ubicacion.tipo}`} />
           </View>
@@ -144,7 +158,7 @@ export default function ResultadoUbicacionScreen() {
                   pathname: '/guiado',
                   params: {
                     destinoId: ubicacion.id,
-                    origenNodeId: 'N-ENTRADA',
+                    origenNodeId: originNodeId,
                   },
                 })
               }

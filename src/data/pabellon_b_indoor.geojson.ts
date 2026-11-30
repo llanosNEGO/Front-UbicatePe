@@ -48,7 +48,8 @@ export const PABELLON_B_INDOOR_GEOJSON: IndoorFeatureCollection = {
         level: 2,
         tipo: 'corredor',
         indoor: 'corridor',
-        fillColor: '#EDF2F7',
+        fillColor: '#E6F7F5',
+        strokeColor: '#A1E5DB',
       },
       geometry: {
         type: 'Polygon',
@@ -66,7 +67,8 @@ export const PABELLON_B_INDOOR_GEOJSON: IndoorFeatureCollection = {
         level: 2,
         tipo: 'corredor',
         indoor: 'corridor',
-        fillColor: '#E2E8F0',
+        fillColor: '#FFF7ED',
+        strokeColor: '#FDBA74',
       },
       geometry: {
         type: 'Polygon',
@@ -84,7 +86,8 @@ export const PABELLON_B_INDOOR_GEOJSON: IndoorFeatureCollection = {
         level: 2,
         tipo: 'corredor',
         indoor: 'corridor',
-        fillColor: '#EDF2F7',
+        fillColor: '#EEF2FF',
+        strokeColor: '#C7D2FE',
       },
       geometry: {
         type: 'Polygon',
@@ -182,7 +185,8 @@ export const PABELLON_B_INDOOR_GEOJSON: IndoorFeatureCollection = {
         level: 1,
         tipo: 'corredor',
         indoor: 'corridor',
-        fillColor: '#EDF2F7',
+        fillColor: '#E6F7F5',
+        strokeColor: '#A1E5DB',
       },
       geometry: {
         type: 'Polygon',
@@ -200,7 +204,8 @@ export const PABELLON_B_INDOOR_GEOJSON: IndoorFeatureCollection = {
         level: 1,
         tipo: 'corredor',
         indoor: 'corridor',
-        fillColor: '#EDF2F7',
+        fillColor: '#E6F7F5',
+        strokeColor: '#A1E5DB',
       },
       geometry: {
         type: 'Polygon',
@@ -218,7 +223,8 @@ export const PABELLON_B_INDOOR_GEOJSON: IndoorFeatureCollection = {
         level: 1,
         tipo: 'corredor',
         indoor: 'corridor',
-        fillColor: '#EDF2F7',
+        fillColor: '#E6F7F5',
+        strokeColor: '#A1E5DB',
       },
       geometry: {
         type: 'Polygon',
@@ -309,21 +315,21 @@ export const PABELLON_B_INDOOR_GEOJSON: IndoorFeatureCollection = {
     {
       type: 'Feature',
       id: 'corridor-n3-sur',
-      properties: { id: 'SEC-N3-PAB-B', codigo: 'PAB-B', name: 'Pabellón B (Ala Sur Nivel 3)', level: 3, tipo: 'corredor', indoor: 'corridor', fillColor: '#EDF2F7' },
+      properties: { id: 'SEC-N3-PAB-B', codigo: 'PAB-B', name: 'Pabellón B (Ala Sur Nivel 3)', level: 3, tipo: 'corredor', indoor: 'corridor', fillColor: '#E6F7F5', strokeColor: '#A1E5DB' },
       geometry: { type: 'Polygon', coordinates: [[[14, 178], [450, 178], [450, 278], [14, 278], [14, 178]]] },
     },
     // Puente Conector Nivel 3 (Sección de escalera)
     {
       type: 'Feature',
       id: 'corridor-n3-vert',
-      properties: { id: 'SEC-N3-PUENTE', codigo: 'PUENTE-BC', name: 'Puente Conector (Escalera B ⇄ C)', level: 3, tipo: 'corredor', indoor: 'corridor', fillColor: '#E2E8F0' },
+      properties: { id: 'SEC-N3-PUENTE', codigo: 'PUENTE-BC', name: 'Puente Conector (Escalera B ⇄ C)', level: 3, tipo: 'corredor', indoor: 'corridor', fillColor: '#FFF7ED', strokeColor: '#FDBA74' },
       geometry: { type: 'Polygon', coordinates: [[[388, 128], [446, 128], [446, 182], [388, 182], [388, 128]]] },
     },
     // Bloque 2: Pabellón C · Ala Norte Nivel 3
     {
       type: 'Feature',
       id: 'corridor-n3-norte',
-      properties: { id: 'SEC-N3-PAB-C', codigo: 'PAB-C', name: 'Pabellón C (Ala Norte Nivel 3)', level: 3, tipo: 'corredor', indoor: 'corridor', fillColor: '#EDF2F7' },
+      properties: { id: 'SEC-N3-PAB-C', codigo: 'PAB-C', name: 'Pabellón C (Ala Norte Nivel 3)', level: 3, tipo: 'corredor', indoor: 'corridor', fillColor: '#EEF2FF', strokeColor: '#C7D2FE' },
       geometry: { type: 'Polygon', coordinates: [[[160, 44], [450, 44], [450, 130], [160, 130], [160, 44]]] },
     },
     {

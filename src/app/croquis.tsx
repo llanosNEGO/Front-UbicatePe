@@ -8,6 +8,7 @@ import { Card } from '../components/ui/Card';
 import { BottomNavBar } from '../components/ui/BottomNavBar';
 import { GeoJsonIndoorMap } from '../components/map/GeoJsonIndoorMap';
 import { globalNavigationEngine } from '../core/navigation/NavigationEngine';
+import { PABELLON_B_INDOOR_GEOJSON } from '../data/pabellon_b_indoor.geojson';
 import { useApp } from '../context/AppContext';
 import {
   ArrowLeftIcon,
@@ -19,30 +20,57 @@ export default function Croquis2DScreen() {
   const router = useRouter();
   const { preferences, currentUser } = useApp();
   const userInitial = (currentUser?.nombre?.trim().charAt(0) || 'I').toUpperCase();
-  const [piso, setPiso] = useState<'1' | '2' | '3'>('2');
-  const [filtro, setFiltro] = useState<string>('todos');
-  const pabellonesBase = useMemo(() => globalNavigationEngine.getData().pabellones, []);
-  const [selectedRoom, setSelectedRoom] = useState<{ id: string; name: string }>({
-    id: 'B-202',
-    name: 'Aula B-202',
-  });
 
-  // Handle floor switch
-  const handlePisoChange = (newPiso: '1' | '2' | '3') => {
+  const campusData = useMemo(() => globalNavigationEngine.getData(), []);
+  const pabellonesBase = useMemo(() => campusData.pabellones, [campusData]);
+
+  // Extraer niveles disponibles dinámicamente desde el motor de navegación / GeoJSON
+  const availableLevels = useMemo(() => {
+    const geoLevels = Array.from(
+      new Set(PABELLON_B_INDOOR_GEOJSON.features.map((f) => f.properties.level).filter(Boolean))
+    ).sort((a, b) => a - b) as (1 | 2 | 3)[];
+    return geoLevels.length > 0 ? geoLevels : ([1, 2, 3] as (1 | 2 | 3)[]);
+  }, []);
+
+  const [piso, setPiso] = useState<1 | 2 | 3>(() => (availableLevels.includes(2) ? 2 : availableLevels[0] || 1));
+  const [filtro, setFiltro] = useState<string>('todos');
+
+  // Inicializar destino dinámicamente con el primer ambiente del nivel por defecto
+  const initialRoom = useMemo(() => {
+    const defaultLevel = availableLevels.includes(2) ? 2 : availableLevels[0] || 1;
+    const feat = PABELLON_B_INDOOR_GEOJSON.features.find(
+      (f) => f.properties.level === defaultLevel && f.properties.indoor !== 'corridor'
+    );
+    return feat
+      ? { id: feat.properties.id, name: feat.properties.name }
+      : { id: 'B-202', name: 'Aula B-202' };
+  }, [availableLevels]);
+
+  const [selectedRoom, setSelectedRoom] = useState<{ id: string; name: string }>(initialRoom);
+
+  // Conmutador de piso dinámico: selecciona automáticamente el primer ambiente del nivel
+  const handlePisoChange = (newPiso: 1 | 2 | 3) => {
     setPiso(newPiso);
-    if (newPiso === '1') {
-      setSelectedRoom({ id: 'B-102', name: 'Aula B-102' });
-    } else if (newPiso === '2') {
-      setSelectedRoom({ id: 'B-202', name: 'Aula B-202' });
+    const roomInFloor = PABELLON_B_INDOOR_GEOJSON.features.find(
+      (f) => f.properties.level === newPiso && f.properties.indoor !== 'corridor'
+    );
+    if (roomInFloor) {
+      setSelectedRoom({ id: roomInFloor.properties.id, name: roomInFloor.properties.name });
     } else {
-      setSelectedRoom({ id: 'B-301', name: 'Nivel 3 - Piso Superior' });
+      const loc = globalNavigationEngine.getLocations().find((u) => {
+        const lvl = globalNavigationEngine.getLevels().find((l) => l.id === u.nivel_id);
+        return lvl?.numero === newPiso;
+      });
+      if (loc) setSelectedRoom({ id: loc.codigo, name: loc.nombre });
     }
   };
 
-  // Compute real route using NavigationEngine from campus entrance (N-B-ENTRADA)
+  // Compute real route using NavigationEngine from campus entrance
   const routeCalculation = useMemo(() => {
-    // Puerta principal de ingreso fija en el Nivel 2
-    const originNodeId = 'N-B-ENTRADA';
+    const entranceNode =
+      globalNavigationEngine.getData().nodos.find((n) => n.tipo === 'entrada' && n.id === 'N-B-ENTRADA') ||
+      globalNavigationEngine.getData().nodos.find((n) => n.tipo === 'entrada');
+    const originNodeId = entranceNode?.id || 'N-B-ENTRADA';
     const resolved = globalNavigationEngine.resolve(selectedRoom.id);
     const destNodeId = resolved.ubicacion_resuelta?.nodo_acceso_id || 'N-B202';
     return globalNavigationEngine.calculateRouteByNodes(originNodeId, destNodeId, {
@@ -87,28 +115,25 @@ export default function Croquis2DScreen() {
           style={tw`bg-white rounded-full min-h-[48px] px-4 flex-row items-center justify-between shadow-sm`}
         >
           <Text style={tw`text-[14px] font-medium text-[#0E1B2C]`}>
-            Campus Central · Pabellón B & C (Interconectados)
+            {campusData.campus.nombre} · {pabellonesBase.map((p) => p.nombre.replace(/\s*\(.*\)/, '')).join(' & ')}
           </Text>
           <ChevronDownIcon size={20} color="#566579" />
         </TouchableOpacity>
 
-        {/* Selector de Pisos (Nivel 1 abajo, Nivel 2 entrada, Nivel 3 arriba) */}
+        {/* Selector de Pisos dinámico */}
         <View style={tw`flex-row gap-2`}>
-          <Chip
-            label="Nivel 1 (Abajo)"
-            selected={piso === '1'}
-            onPress={() => handlePisoChange('1')}
-          />
-          <Chip
-            label="Nivel 2 (Entrada)"
-            selected={piso === '2'}
-            onPress={() => handlePisoChange('2')}
-          />
-          <Chip
-            label="Nivel 3 (Arriba)"
-            selected={piso === '3'}
-            onPress={() => handlePisoChange('3')}
-          />
+          {availableLevels.map((lvl) => {
+            const levelObj = globalNavigationEngine.getLevels().find((l) => l.numero === lvl);
+            const label = levelObj ? `Nivel ${lvl}` : `Nivel ${lvl}`;
+            return (
+              <Chip
+                key={`piso-chip-${lvl}`}
+                label={label}
+                selected={piso === lvl}
+                onPress={() => handlePisoChange(lvl)}
+              />
+            );
+          })}
         </View>
 
         {/* Filtros de Pabellón y Secciones dinámicos desde la base de datos */}
@@ -123,6 +148,11 @@ export default function Croquis2DScreen() {
               key={p.id}
               variant={filtro === p.id ? 'tn' : 'default'}
               label={p.nombre}
+              icon={
+                p.color_borde ? (
+                  <View style={[tw`w-2 h-2 rounded-full mr-1.5`, { backgroundColor: p.color_texto || p.color_borde }]} />
+                ) : undefined
+              }
               onPress={() => {
                 setFiltro(p.id);
                 const first = globalNavigationEngine.getLocations().find((u) => {
@@ -133,23 +163,48 @@ export default function Croquis2DScreen() {
               }}
             />
           ))}
-          <Chip
-            variant={filtro === 'puente' ? 'tn' : 'default'}
-            label="Puente & Escalera"
-            onPress={() => {
-              setFiltro('puente');
-              setSelectedRoom({ id: 'ESC-CARACOL', name: 'Escalera Puente Interpabellón' });
-            }}
-          />
+          {(() => {
+            const connector = PABELLON_B_INDOOR_GEOJSON.features.find(
+              (f) => f.properties.tipo === 'escalera' || f.properties.tipo === 'ascensor'
+            );
+            if (!connector) return null;
+            return (
+              <Chip
+                key="filtro-conectores"
+                variant={filtro === 'conectores' ? 'tn' : 'default'}
+                label={connector.properties.name}
+                icon={<View style={tw`w-2 h-2 rounded-full bg-[#EA580C] mr-1.5`} />}
+                onPress={() => {
+                  setFiltro('conectores');
+                  setSelectedRoom({ id: connector.properties.id, name: connector.properties.name });
+                }}
+              />
+            );
+          })()}
         </ScrollView>
 
         {/* Tarjeta con Croquis Indoor GeoJSON 2.5D conectado al Grafo */}
         <Card variant="white" className="p-3 items-center shadow-sm">
           <GeoJsonIndoorMap
-            floorNumber={piso === '1' ? 1 : piso === '3' ? 3 : 2}
+            floorNumber={piso}
             selectedRoomId={selectedRoom.id}
             onSelectRoom={(id, name) => setSelectedRoom({ id, name })}
           />
+          {/* Leyenda cromática de distinción de pabellones */}
+          <View style={tw`flex-row items-center justify-center gap-3 pt-2 mt-1 border-t border-[#F1F5F9] w-full flex-wrap`}>
+            {pabellonesBase.map((p) => (
+              <View key={`leg-${p.id}`} style={tw`flex-row items-center gap-1.5`}>
+                <View style={[tw`w-2.5 h-2.5 rounded-full border`, { backgroundColor: p.color_fondo || '#EDF2F7', borderColor: p.color_borde || '#CBD5E1' }]} />
+                <Text style={tw`text-[10px] font-semibold text-[#566579]`}>
+                  {p.codigo ? `Pab. ${p.codigo}` : p.nombre}
+                </Text>
+              </View>
+            ))}
+            <View style={tw`flex-row items-center gap-1.5`}>
+              <View style={[tw`w-2.5 h-2.5 rounded-full border`, { backgroundColor: '#FFF7ED', borderColor: '#FDBA74' }]} />
+              <Text style={tw`text-[10px] font-semibold text-[#566579]`}>Puente</Text>
+            </View>
+          </View>
         </Card>
 
         {/* Tarjeta de Destino Seleccionado con Métricas Reales del Grafo */}

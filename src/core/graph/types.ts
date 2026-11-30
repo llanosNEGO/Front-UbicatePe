@@ -20,6 +20,9 @@ export interface Pabellon {
   zona_id: string;
   codigo: string;
   nombre: string;
+  color_fondo?: string;
+  color_borde?: string;
+  color_texto?: string;
 }
 
 export interface Nivel {

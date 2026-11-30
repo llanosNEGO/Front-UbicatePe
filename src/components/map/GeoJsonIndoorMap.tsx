@@ -191,7 +191,7 @@ export const GeoJsonIndoorMap: React.FC<GeoJsonIndoorMapProps> = ({
                 key={f.id}
                 points={points}
                 fill={f.properties.fillColor || '#EDF2F7'}
-                stroke="#CBD5E1"
+                stroke={f.properties.strokeColor || '#CBD5E1'}
                 strokeWidth={1.5}
                 strokeLinejoin="round"
               />

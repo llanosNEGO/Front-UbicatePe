@@ -50,6 +50,9 @@ export default function DirectorioScreen() {
 
     // Fallback directly to canonical dataset in NavigationEngine
     const localData = globalNavigationEngine.getLocations();
+    const levelsMap = new Map(globalNavigationEngine.getLevels().map((l) => [l.id, l]));
+    const pabellonesMap = new Map(globalNavigationEngine.getData().pabellones.map((p) => [p.id, p]));
+
     const filtered = norm
       ? localData.filter(
           (u) =>
@@ -59,16 +62,24 @@ export default function DirectorioScreen() {
         )
       : localData;
 
-    const cards: UbicacionCard[] = filtered.map((u) => ({
-      id: u.id,
-      nombre: u.nombre,
-      codigo_ambiente: u.codigo,
-      tipo: u.tipo,
-      pabellon: 'Pabellón A',
-      nivel: u.nivel_id === 'pab-a-n1' ? 'Piso 1' : 'Piso 2',
-      referencias: ['Edificio de Ingeniería'],
-      imagen_url: null,
-    }));
+    const cards: UbicacionCard[] = filtered.map((u) => {
+      const level = levelsMap.get(u.nivel_id);
+      const pabellonId = (u as any).pabellon_id || level?.pabellon_id;
+      const pabellon = pabellonId ? pabellonesMap.get(pabellonId) : undefined;
+      const nombrePab = pabellon ? pabellon.nombre.replace(/\s*\(.*\)/, '') : 'Campus';
+      const nombreNivel = level ? `Piso ${level.numero}` : 'Planta General';
+
+      return {
+        id: u.id,
+        nombre: u.nombre,
+        codigo_ambiente: u.codigo,
+        tipo: u.tipo,
+        pabellon: nombrePab,
+        nivel: nombreNivel,
+        referencias: [],
+        imagen_url: null,
+      };
+    });
 
     setUbicaciones(cards);
     setLoading(false);

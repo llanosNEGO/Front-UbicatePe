@@ -34,6 +34,7 @@ interface InteractiveFloorMapProps {
 }
 
 import { PABELLON_B_INDOOR_GEOJSON } from '../../data/pabellon_b_indoor.geojson';
+import { globalNavigationEngine } from '../../core/navigation/NavigationEngine';
 
 // Mapeador dinámico desde la fuente única de datos estáticos GeoJSON
 function getRoomsFromIndoorGeoJson(level: number): RoomItem[] {
@@ -65,23 +66,52 @@ function getRoomsFromIndoorGeoJson(level: number): RoomItem[] {
     });
 }
 
-// PABELLÓN A (Legacy para pruebas)
-const FLOOR_2_ROOMS_A: RoomItem[] = [
-  { id: 'A-201', name: 'Aula A-201', x: 4, y: 4, textX: 54, textY: 46, pinX: 104, pinY: 42, tipo: 'aula' },
-  { id: 'A-202', name: 'Aula A-202', x: 4, y: 102, textX: 54, textY: 144, pinX: 104, pinY: 140, tipo: 'aula' },
-  { id: 'A-203', name: 'Aula A-203', x: 4, y: 200, textX: 54, textY: 242, pinX: 104, pinY: 238, tipo: 'aula' },
-  { id: 'A-206', name: 'Aula A-206', x: 250, y: 4, textX: 300, textY: 46, pinX: 250, pinY: 42, tipo: 'aula' },
-  { id: 'A-204', name: 'Laboratorio de Redes (A-204)', x: 250, y: 102, textX: 300, textY: 146, pinX: 250, pinY: 140, tipo: 'laboratorio' },
-  { id: 'A-205', name: 'Aula A-205', x: 250, y: 200, textX: 300, textY: 242, pinX: 250, pinY: 238, tipo: 'aula' },
-];
+// Mapeador dinámico desde la fuente única de datos del campus (campus_fixture.json)
+function getRoomsFromCampusData(buildingCode: string, floorNum: number): RoomItem[] {
+  const data = globalNavigationEngine.getData();
+  const pab = data.pabellones.find(
+    (p) =>
+      p.codigo.toLowerCase() === buildingCode.toLowerCase() ||
+      p.id.toLowerCase() === `pab-${buildingCode.toLowerCase()}`
+  );
+  if (!pab) return [];
 
-const FLOOR_1_ROOMS_A: RoomItem[] = [
-  { id: 'CAF-1', name: 'Cafetería Central', x: 4, y: 4, textX: 54, textY: 46, pinX: 104, pinY: 42, tipo: 'cafeteria' },
-  { id: 'A-101', name: 'Aula A-101', x: 4, y: 102, textX: 54, textY: 144, pinX: 104, pinY: 140, tipo: 'aula' },
-  { id: 'BIB-1', name: 'Biblioteca Central UPN', x: 125, y: 4, textX: 177, textY: 46, pinX: 177, pinY: 80, tipo: 'biblioteca' },
-  { id: 'SSHH-1', name: 'Servicios Higiénicos P1', x: 250, y: 4, textX: 300, textY: 46, pinX: 250, pinY: 42, tipo: 'bano' },
-  { id: 'A-102', name: 'Aula A-102', x: 250, y: 102, textX: 300, textY: 146, pinX: 250, pinY: 140, tipo: 'aula' },
-];
+  const nivel = data.niveles.find((n) => n.pabellon_id === pab.id && n.numero === floorNum);
+  if (!nivel) return [];
+
+  const ubicaciones = data.ubicaciones.filter((u) => u.nivel_id === nivel.id);
+  const nodesMap = new Map(data.nodos.map((n) => [n.id, n]));
+
+  return ubicaciones.map((u, idx) => {
+    const node = u.nodo_acceso_id ? nodesMap.get(u.nodo_acceso_id) : undefined;
+    const nx = node?.x ?? (idx % 2 === 0 ? 70 : 330);
+    const ny = node?.y ?? (60 + Math.floor(idx / 2) * 100);
+
+    const isLeft = nx < 150;
+    const isRight = nx > 250;
+    const isCenter = !isLeft && !isRight;
+
+    const w = isCenter ? 104 : 100;
+    const h = 76;
+    const x = isLeft ? 4 : isRight ? 250 : 125;
+    const slot = ny < 140 ? 0 : ny < 260 ? 1 : 2;
+    const y = slot * 98 + 4;
+
+    return {
+      id: u.codigo,
+      name: u.nombre,
+      x,
+      y,
+      width: w,
+      height: h,
+      textX: x + w / 2,
+      textY: y + 42,
+      pinX: isCenter ? 177 : isLeft ? 104 : 250,
+      pinY: isCenter ? y + 76 : y + 38,
+      tipo: u.tipo as any,
+    };
+  });
+}
 
 export const InteractiveFloorMap: React.FC<InteractiveFloorMapProps> = ({
   selectedRoomId = 'B-202',
@@ -102,7 +132,7 @@ export const InteractiveFloorMap: React.FC<InteractiveFloorMapProps> = ({
   // Determinar habitaciones según pabellón y nivel mapeadas desde la fuente única de datos estáticos
   let currentRooms: RoomItem[];
   if (isA) {
-    currentRooms = floorNumber === 1 ? FLOOR_1_ROOMS_A : FLOOR_2_ROOMS_A;
+    currentRooms = getRoomsFromCampusData('A', floorNumber);
   } else {
     currentRooms = getRoomsFromIndoorGeoJson(floorNumber);
   }
@@ -305,13 +335,13 @@ export const InteractiveFloorMap: React.FC<InteractiveFloorMapProps> = ({
       >
         <Svg width={scaledWidth} height={scaledHeight} viewBox="0 35 456 250" testID="Svg">
           {/* Bloque 1: Pabellón B · Ala Sur (Engloba pasillo y aulas sur) */}
-          <Rect x={14} y={floorNumber === 1 ? 166 : 178} width={436} height={floorNumber === 1 ? 112 : 100} rx={10} fill="#EDF2F7" stroke="#CBD5E1" strokeWidth={1.5} />
+          <Rect x={14} y={floorNumber === 1 ? 166 : 178} width={436} height={floorNumber === 1 ? 112 : 100} rx={10} fill="#E6F7F5" stroke="#A1E5DB" strokeWidth={1.5} />
 
           {/* Puente Conector: Sección de la escalera caracol interpabellón */}
-          <Rect x={388} y={128} width={58} height={54} rx={6} fill="#E2E8F0" stroke="#94A3B8" strokeWidth={1} strokeDasharray="3 3" />
+          <Rect x={388} y={128} width={58} height={54} rx={6} fill="#FFF7ED" stroke="#FDBA74" strokeWidth={1} strokeDasharray="3 3" />
 
           {/* Bloque 2: Pabellón C · Ala Norte (Engloba pasillo norte y aulas C-206 a C-209) */}
-          <Rect x={floorNumber === 1 ? 36 : 160} y={44} width={floorNumber === 1 ? 414 : 290} height={86} rx={10} fill="#EDF2F7" stroke="#CBD5E1" strokeWidth={1.5} />
+          <Rect x={floorNumber === 1 ? 36 : 160} y={44} width={floorNumber === 1 ? 414 : 290} height={86} rx={10} fill="#EEF2FF" stroke="#C7D2FE" strokeWidth={1.5} />
 
           {/* Rótulos y Demarcación de Secciones: Pabellón B, Pabellón C y Patio Central */}
           <G>
