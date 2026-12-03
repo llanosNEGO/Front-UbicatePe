@@ -17,7 +17,8 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.villawolf.brujulauniversitaria"
     },
     "web": {
       "favicon": "./assets/favicon.png",
@@ -30,6 +31,16 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "d7b5fa01-9d17-4c16-b051-9e0afa865e75"
+      }
     }
   }
 }

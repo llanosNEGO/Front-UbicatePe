@@ -10,16 +10,21 @@ import { GeoJsonIndoorMap } from '../components/map/GeoJsonIndoorMap';
 import { globalNavigationEngine } from '../core/navigation/NavigationEngine';
 import { PABELLON_B_INDOOR_GEOJSON } from '../data/pabellon_b_indoor.geojson';
 import { useApp } from '../context/AppContext';
+import { OriginPickerModal, getDefaultOriginPoint } from '../components/navigation/OriginPickerModal';
 import {
   ArrowLeftIcon,
   ChevronDownIcon,
   NavigationIcon,
+  MapPinIcon,
 } from '../components/ui/Icons';
 
 export default function Croquis2DScreen() {
   const router = useRouter();
-  const { preferences, currentUser } = useApp();
+  const { preferences, updatePreferences, currentUser, selectedOrigin, setSelectedOrigin, isFavorite, toggleFavorite } = useApp();
   const userInitial = (currentUser?.nombre?.trim().charAt(0) || 'I').toUpperCase();
+  const defaultOrigin = useMemo(() => getDefaultOriginPoint(), []);
+  const origenUsuario = selectedOrigin || defaultOrigin;
+  const [originModalVisible, setOriginModalVisible] = useState(false);
 
   const campusData = useMemo(() => globalNavigationEngine.getData(), []);
   const pabellonesBase = useMemo(() => campusData.pabellones, [campusData]);
@@ -65,21 +70,45 @@ export default function Croquis2DScreen() {
     }
   };
 
-  // Compute real route using NavigationEngine from campus entrance
+  // Compute real route using NavigationEngine from selected origin
   const routeCalculation = useMemo(() => {
-    const entranceNode =
-      globalNavigationEngine.getData().nodos.find((n) => n.tipo === 'entrada' && n.id === 'N-B-ENTRADA') ||
-      globalNavigationEngine.getData().nodos.find((n) => n.tipo === 'entrada');
-    const originNodeId = entranceNode?.id || 'N-B-ENTRADA';
     const resolved = globalNavigationEngine.resolve(selectedRoom.id);
     const destNodeId = resolved.ubicacion_resuelta?.nodo_acceso_id || 'N-B202';
-    return globalNavigationEngine.calculateRouteByNodes(originNodeId, destNodeId, {
-      wheelchair: preferences?.accesible ?? false,
-    });
-  }, [selectedRoom.id, preferences.accesible]);
+    return (
+      globalNavigationEngine.calculateRouteByNodes(origenUsuario.nodeId, destNodeId, {
+        wheelchair: preferences?.accesible ?? false,
+      }) ||
+      globalNavigationEngine.calculateRouteByNodes(defaultOrigin.nodeId, destNodeId, {
+        wheelchair: preferences?.accesible ?? false,
+      })
+    );
+  }, [selectedRoom.id, preferences.accesible, origenUsuario.nodeId, defaultOrigin.nodeId]);
 
   const estimatedMeters = routeCalculation?.distancia_total_m ?? 28;
   const estimatedSeconds = routeCalculation?.tiempo_total_s ?? 24;
+
+  const resolvedSelectedLocation = useMemo(
+    () => globalNavigationEngine.resolve(selectedRoom.id).ubicacion_resuelta,
+    [selectedRoom.id]
+  );
+  const selectedFavId = resolvedSelectedLocation?.id || selectedRoom.id;
+  const isSelectedFavorite = isFavorite?.(selectedFavId) ?? false;
+
+  const handleToggleSelectedFavorite = () => {
+    const lvl = resolvedSelectedLocation
+      ? campusData.niveles.find((l) => l.id === resolvedSelectedLocation.nivel_id)
+      : undefined;
+    const pab = lvl ? campusData.pabellones.find((p) => p.id === lvl.pabellon_id) : undefined;
+    toggleFavorite?.({
+      id: selectedFavId,
+      nombre: resolvedSelectedLocation?.nombre || selectedRoom.name,
+      codigo_ambiente: resolvedSelectedLocation?.codigo || selectedRoom.id,
+      tipo: resolvedSelectedLocation?.tipo || 'aula',
+      pabellon: pab?.nombre || 'Campus',
+      nivel: lvl ? `Nivel ${lvl.numero}` : `Nivel ${piso}`,
+      referencias: [],
+    });
+  };
 
   return (
     <View style={tw`flex-1 bg-[#F3F6F9] px-4 pt-10`}>
@@ -109,31 +138,45 @@ export default function Croquis2DScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={tw`pb-4 gap-3`}
       >
-        {/* Selector de Campus y Pabellones B y C */}
+        {/* Selector de Punto de Origen (¿Dónde estoy?) */}
         <TouchableOpacity
           activeOpacity={0.85}
+          onPress={() => setOriginModalVisible(true)}
           style={tw`bg-white rounded-full min-h-[48px] px-4 flex-row items-center justify-between shadow-sm`}
         >
-          <Text style={tw`text-[14px] font-medium text-[#0E1B2C]`}>
-            {campusData.campus.nombre} · {pabellonesBase.map((p) => p.nombre.replace(/\s*\(.*\)/, '')).join(' & ')}
-          </Text>
-          <ChevronDownIcon size={20} color="#566579" />
+          <View style={tw`flex-row items-center gap-2 flex-1 mr-2`}>
+            <MapPinIcon size={18} color="#0B6E62" />
+            <Text style={tw`text-[13px] font-medium text-[#0E1B2C] flex-1`} numberOfLines={1}>
+              Desde: <Text style={tw`font-bold`}>{origenUsuario.nombre}</Text>
+            </Text>
+          </View>
+          <View style={tw`flex-row items-center gap-1`}>
+            <Text style={tw`text-[12px] font-semibold text-[#0B6E62]`}>Cambiar</Text>
+            <ChevronDownIcon size={18} color="#0B6E62" />
+          </View>
         </TouchableOpacity>
 
-        {/* Selector de Pisos dinámico */}
-        <View style={tw`flex-row gap-2`}>
-          {availableLevels.map((lvl) => {
-            const levelObj = globalNavigationEngine.getLevels().find((l) => l.numero === lvl);
-            const label = levelObj ? `Nivel ${lvl}` : `Nivel ${lvl}`;
-            return (
-              <Chip
-                key={`piso-chip-${lvl}`}
-                label={label}
-                selected={piso === lvl}
-                onPress={() => handlePisoChange(lvl)}
-              />
-            );
-          })}
+        {/* Selector de Pisos dinámico + Acceso rápido Ruta Accesible */}
+        <View style={tw`flex-row gap-2 flex-wrap items-center justify-between`}>
+          <View style={tw`flex-row gap-2`}>
+            {availableLevels.map((lvl) => {
+              const levelObj = globalNavigationEngine.getLevels().find((l) => l.numero === lvl);
+              const label = levelObj ? `Nivel ${lvl}` : `Nivel ${lvl}`;
+              return (
+                <Chip
+                  key={`piso-chip-${lvl}`}
+                  label={label}
+                  selected={piso === lvl}
+                  onPress={() => handlePisoChange(lvl)}
+                />
+              );
+            })}
+          </View>
+          <Chip
+            variant={preferences?.accesible ? 'dk' : 'default'}
+            label="♿ Accesible"
+            onPress={() => updatePreferences?.({ accesible: !(preferences?.accesible ?? false) })}
+          />
         </View>
 
         {/* Filtros de Pabellón y Secciones dinámicos desde la base de datos */}
@@ -218,9 +261,21 @@ export default function Croquis2DScreen() {
                 {selectedRoom.name}
               </Text>
             </View>
-            <View style={tw`flex-row gap-1 items-center`}>
+            <View style={tw`flex-row gap-1.5 items-center`}>
               <Chip variant="tn" label={`${estimatedMeters} m`} />
               <Chip variant="default" label={`${estimatedSeconds} s`} />
+              <TouchableOpacity
+                activeOpacity={0.75}
+                onPress={handleToggleSelectedFavorite}
+                accessibilityLabel={isSelectedFavorite ? 'Quitar de favoritos' : 'Guardar en favoritos'}
+                style={tw`w-9 h-9 rounded-full items-center justify-center ${
+                  isSelectedFavorite ? 'bg-[#FEF3C7]' : 'bg-[#F3F6F9]'
+                }`}
+              >
+                <Text style={tw`text-[18px] ${isSelectedFavorite ? 'text-[#D97706]' : 'text-[#566579]'}`}>
+                  {isSelectedFavorite ? '★' : '☆'}
+                </Text>
+              </TouchableOpacity>
             </View>
           </View>
 
@@ -228,13 +283,29 @@ export default function Croquis2DScreen() {
             title="Iniciar navegación guiada"
             variant="dk"
             icon={<NavigationIcon size={18} color="#FFFFFF" />}
-            onPress={() => router.push('/guiado')}
+            onPress={() => {
+              const resolved = globalNavigationEngine.resolve(selectedRoom.id);
+              router.push({
+                pathname: '/guiado',
+                params: {
+                  destinoId: resolved.ubicacion_resuelta?.id || selectedRoom.id,
+                  origenNodeId: origenUsuario.nodeId,
+                },
+              });
+            }}
           />
         </Card>
       </ScrollView>
 
       {/* Barra de navegación inferior */}
       <BottomNavBar activeTab="mapa" />
+
+      <OriginPickerModal
+        visible={originModalVisible}
+        currentOriginId={origenUsuario.nodeId}
+        onSelect={(origin) => setSelectedOrigin?.(origin)}
+        onClose={() => setOriginModalVisible(false)}
+      />
     </View>
   );
 }

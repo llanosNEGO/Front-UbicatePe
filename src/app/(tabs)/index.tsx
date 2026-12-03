@@ -16,6 +16,7 @@ import { BottomNavBar } from '../../components/ui/BottomNavBar';
 import { globalNavigationEngine } from '../../core/navigation/NavigationEngine';
 import { Ubicacion, RouteResult } from '../../core/graph/types';
 import { useApp } from '../../context/AppContext';
+import { OriginPickerModal, getDefaultOriginPoint } from '../../components/navigation/OriginPickerModal';
 import {
   MapPinIcon,
   SearchIcon,
@@ -36,11 +37,12 @@ interface ChatMessage {
 
 export default function AsistenteInicioScreen() {
   const router = useRouter();
-  const { preferences, addHistoryEntry, currentUser } = useApp();
+  const { preferences, addHistoryEntry, currentUser, selectedOrigin, setSelectedOrigin } = useApp();
   const displayName = currentUser?.nombre?.trim().split(/\s+/)[0] || 'Invitado';
   const userInitial = (currentUser?.nombre?.trim().charAt(0) || 'I').toUpperCase();
   const [query, setQuery] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [originModalVisible, setOriginModalVisible] = useState(false);
 
   // Pabellones base leídos dinámicamente desde el dataset canónico
   const pabellonesBase = useMemo(() => globalNavigationEngine.getData().pabellones, []);
@@ -51,26 +53,21 @@ export default function AsistenteInicioScreen() {
   const [filtroTipo, setFiltroTipo] = useState<'todos' | 'aula' | 'bano' | 'otros'>('todos');
   const [busquedaLista, setBusquedaLista] = useState<string>('');
 
-  // Ubicación inicial fija del usuario (Entrada Principal del Edificio B - Nivel 2)
-  const origenUsuario = useMemo(() => {
-    return {
-      nodeId: 'N-B-ENTRADA',
-      nombre: 'Entrada Principal',
-      referencia: 'Puerta principal de ingreso · Edificio B (Nivel 2)',
-      nivel: 'Pabellón B · Nivel 2',
-    };
-  }, []);
+  // Ubicación de origen dinámica seleccionada por el usuario
+  const defaultOrigin = useMemo(() => getDefaultOriginPoint(), []);
+  const origenUsuario = selectedOrigin || defaultOrigin;
 
-  // Rutas reales disponibles calculadas dinámicamente desde Entrada Principal hacia el catálogo
+  // Rutas reales disponibles calculadas dinámicamente desde el origen seleccionado
   const allRoutes = useMemo(() => {
     const ubicaciones = globalNavigationEngine.getLocations();
     const levelsMap = new Map(globalNavigationEngine.getLevels().map((l) => [l.id, l]));
     const pabellonesMap = new Map(pabellonesBase.map((p) => [p.id, p]));
 
     return ubicaciones
+      .filter((u) => u.nodo_acceso_id !== origenUsuario.nodeId)
       .map((u) => {
         const ruta =
-          globalNavigationEngine.calculateRouteByNodes('N-B-ENTRADA', u.nodo_acceso_id, {
+          globalNavigationEngine.calculateRouteByNodes(origenUsuario.nodeId, u.nodo_acceso_id, {
             wheelchair: preferences?.accesible ?? false,
           }) ||
           globalNavigationEngine.calculateRouteByNodes('N-ENTRADA', u.nodo_acceso_id, {
@@ -101,7 +98,7 @@ export default function AsistenteInicioScreen() {
       })
       .filter((item): item is NonNullable<typeof item> => item !== null)
       .sort((a, b) => (b.isEdificioB ? 1 : 0) - (a.isEdificioB ? 1 : 0));
-  }, [preferences?.accesible, pabellonesBase]);
+  }, [preferences?.accesible, pabellonesBase, origenUsuario.nodeId]);
 
   // Filtro reactivo multidimensional para evitar colapso de información
   const filteredRoutes = useMemo(() => {
@@ -169,10 +166,19 @@ export default function AsistenteInicioScreen() {
         u.codigo.startsWith('AUD-') ||
         u.nivel_id?.startsWith('pab-b');
 
-      const originId = isEdificioB ? 'N-B-ENTRADA' : 'N-ENTRADA';
-      const ruta = globalNavigationEngine.calculateRouteByNodes(originId, u.nodo_acceso_id, {
-        wheelchair: preferences?.accesible ?? false,
-      });
+      const fallbackOriginId = isEdificioB ? 'N-B-ENTRADA' : 'N-ENTRADA';
+      const customOriginId =
+        selectedOrigin && selectedOrigin.nodeId !== defaultOrigin.nodeId
+          ? selectedOrigin.nodeId
+          : null;
+      const ruta =
+        (customOriginId &&
+          globalNavigationEngine.calculateRouteByNodes(customOriginId, u.nodo_acceso_id, {
+            wheelchair: preferences?.accesible ?? false,
+          })) ||
+        globalNavigationEngine.calculateRouteByNodes(fallbackOriginId, u.nodo_acceso_id, {
+          wheelchair: preferences?.accesible ?? false,
+        });
       const metros = ruta?.distancia_total_m ?? 35;
       const segundos = ruta?.tiempo_total_s ?? 30;
 
@@ -275,8 +281,10 @@ export default function AsistenteInicioScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={tw`pb-4 gap-3`}
         >
-          {/* Ubicación Inicial Fija del Usuario */}
-          <View
+          {/* Ubicación de Origen Seleccionable del Usuario */}
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => setOriginModalVisible(true)}
             style={tw`bg-white rounded-[22px] p-4 flex-row items-center gap-3.5 shadow-sm border border-[#E6ECF2]`}
           >
             <View
@@ -295,8 +303,8 @@ export default function AsistenteInicioScreen() {
                 {origenUsuario.nivel} · {origenUsuario.referencia}
               </Text>
             </View>
-            <Chip variant="tn" label="Origen" />
-          </View>
+            <Chip variant="tn" label="Cambiar" />
+          </TouchableOpacity>
 
           {/* Rutas Disponibles iniciales con Filtros de Pabellón y Nivel */}
           {messages.length === 0 && (
@@ -304,7 +312,7 @@ export default function AsistenteInicioScreen() {
               {/* Encabezado y Contador */}
               <View style={tw`flex-row items-center justify-between`}>
                 <Text style={tw`text-[13px] font-semibold text-[#566579]`}>
-                  Rutas disponibles desde Entrada Principal
+                  Rutas disponibles desde {origenUsuario.nombre}
                 </Text>
                 <View style={tw`flex-row items-center gap-1.5`}>
                   <Text style={tw`text-[11px] text-[#0B6E62] font-bold`}>
@@ -432,7 +440,7 @@ export default function AsistenteInicioScreen() {
                         pathname: '/guiado',
                         params: {
                           destinoId: item.id,
-                          origenNodeId: 'N-ENTRADA',
+                          origenNodeId: origenUsuario.nodeId,
                         },
                       })
                     }
@@ -447,7 +455,7 @@ export default function AsistenteInicioScreen() {
                       <View style={tw`flex-1`}>
                         <View style={tw`flex-row items-center gap-1 flex-wrap`}>
                           <Text style={tw`text-[11px] font-bold text-[#566579]`}>
-                            Entrada Principal ➔
+                            {origenUsuario.nombre} ➔
                           </Text>
                           <Text style={tw`text-[14px] font-bold text-[#0E1B2C]`}>
                             {item.nombre} ({item.codigo})
@@ -612,6 +620,13 @@ export default function AsistenteInicioScreen() {
         {/* Barra de navegación inferior */}
         <BottomNavBar activeTab="inicio" />
       </View>
+
+      <OriginPickerModal
+        visible={originModalVisible}
+        currentOriginId={origenUsuario.nodeId}
+        onSelect={(origin) => setSelectedOrigin?.(origin)}
+        onClose={() => setOriginModalVisible(false)}
+      />
     </KeyboardAvoidingView>
   );
 }

@@ -25,7 +25,7 @@ import {
 
 export default function ModoOfflineScreen() {
   const router = useRouter();
-  const { checkCampusUpdates, isSyncing, currentUser, logoutUser } = useApp();
+  const { checkCampusUpdates, isSyncing, currentUser, logoutUser, preferences, updatePreferences } = useApp();
   const [autoUpdate, setAutoUpdate] = useState(true);
   const [search, setSearch] = useState('');
 
@@ -164,6 +164,27 @@ export default function ModoOfflineScreen() {
               <Chip variant="tn" label="Sincronizado" />
             </View>
           ))}
+        </Card>
+
+        {/* Switch Ruta Accesible (Silla de ruedas / sin escaleras) */}
+        <Card
+          variant="white"
+          className="flex-row items-center justify-between shadow-sm"
+        >
+          <View style={tw`flex-1 pr-3`}>
+            <Text style={tw`text-[14px] font-semibold text-[#0E1B2C]`}>
+              ♿ Ruta accesible (sin escaleras)
+            </Text>
+            <Text style={tw`text-[12px] text-[#566579] mt-0.5`}>
+              Prioriza rampas y ascensores en el cálculo de rutas
+            </Text>
+          </View>
+          <Switch
+            value={preferences?.accesible ?? false}
+            onValueChange={(val) => updatePreferences?.({ accesible: val })}
+            trackColor={{ false: '#E6ECF2', true: '#1FC8B2' }}
+            thumbColor="#FFFFFF"
+          />
         </Card>
 
         {/* Switch Auto-actualizar con Wi-Fi */}

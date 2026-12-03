@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -23,12 +23,18 @@ import {
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { setIsAuthenticated, loginUser } = useApp();
+  const { setIsAuthenticated, loginUser, isAuthenticated, isAuthHydrated } = useApp();
   const [role, setRole] = useState<'estudiante' | 'visitante'>('estudiante');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (isAuthHydrated && isAuthenticated) {
+      router.replace('/(tabs)');
+    }
+  }, [isAuthHydrated, isAuthenticated, router]);
 
   const handleRoleChange = (nextRole: 'estudiante' | 'visitante') => {
     setRole(nextRole);

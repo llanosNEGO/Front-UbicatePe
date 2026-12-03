@@ -16,7 +16,7 @@ import {
 
 export default function ResultadoUbicacionScreen() {
   const router = useRouter();
-  const { currentUser } = useApp();
+  const { currentUser, selectedOrigin, isFavorite, toggleFavorite } = useApp();
   const userInitial = (currentUser?.nombre?.trim().charAt(0) || 'I').toUpperCase();
   const params = useLocalSearchParams<{ destinoId?: string }>();
 
@@ -38,9 +38,14 @@ export default function ResultadoUbicacionScreen() {
       campusNodes.find((n) => n.tipo === 'entrada' && (nivel ? n.nivel_id === nivel.id : false)) ||
       campusNodes.find((n) => n.tipo === 'entrada' && (pabellon ? n.nivel_id.startsWith(pabellon.id) : false)) ||
       campusNodes.find((n) => n.tipo === 'entrada');
-    const originNode = entranceNode?.id || 'N-ENTRADA';
+    const fallbackOrigin = entranceNode?.id || 'N-ENTRADA';
 
-    const ruta = globalNavigationEngine.calculateRouteByNodes(originNode, dest.nodo_acceso_id);
+    const preferredOrigin = selectedOrigin?.nodeId;
+    const rutaDesdeOrigen = preferredOrigin
+      ? globalNavigationEngine.calculateRouteByNodes(preferredOrigin, dest.nodo_acceso_id)
+      : null;
+    const originNode = rutaDesdeOrigen ? preferredOrigin! : fallbackOrigin;
+    const ruta = rutaDesdeOrigen || globalNavigationEngine.calculateRouteByNodes(fallbackOrigin, dest.nodo_acceso_id);
 
     return {
       ubicacion: dest,
@@ -49,11 +54,24 @@ export default function ResultadoUbicacionScreen() {
       pabellonNombre: nombrePab,
       originNodeId: originNode,
     };
-  }, [params.destinoId]);
+  }, [params.destinoId, selectedOrigin?.nodeId]);
 
   const estimatedMeters = route?.distancia_total_m ?? 35;
   const estimatedSeconds = route?.tiempo_total_s ?? 30;
   const estimatedMinutes = Math.max(1, Math.ceil(estimatedSeconds / 60));
+  const savedFavorite = isFavorite?.(ubicacion.id) ?? false;
+
+  const handleToggleFavorite = () => {
+    toggleFavorite?.({
+      id: ubicacion.id,
+      nombre: ubicacion.nombre,
+      codigo_ambiente: ubicacion.codigo,
+      tipo: ubicacion.tipo,
+      pabellon: pabellonNombre,
+      nivel: nivelNombre,
+      referencias: [],
+    });
+  };
 
   return (
     <View style={tw`flex-1 bg-[#F3F6F9] px-4 pt-10`}>
@@ -116,6 +134,18 @@ export default function ResultadoUbicacionScreen() {
                 Código: {ubicacion.codigo}
               </Text>
             </View>
+            <TouchableOpacity
+              activeOpacity={0.75}
+              onPress={handleToggleFavorite}
+              accessibilityLabel={savedFavorite ? 'Quitar de favoritos' : 'Guardar en favoritos'}
+              style={tw`w-10 h-10 rounded-full items-center justify-center ${
+                savedFavorite ? 'bg-[#FEF3C7]' : 'bg-[#F3F6F9]'
+              }`}
+            >
+              <Text style={tw`text-[20px] ${savedFavorite ? 'text-[#D97706]' : 'text-[#566579]'}`}>
+                {savedFavorite ? '★' : '☆'}
+              </Text>
+            </TouchableOpacity>
           </View>
 
           {/* Chips de ubicación */}

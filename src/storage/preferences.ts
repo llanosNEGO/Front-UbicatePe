@@ -14,6 +14,7 @@ const KEYS = {
   history: 'brujula:history',
   campusVersion: 'brujula:campus_version',
   users: 'brujula:users',
+  currentUser: 'brujula:current_user',
 } as const;
 
 export interface Preferences {
@@ -83,4 +84,8 @@ export const storage = {
 
   getUsers: () => readJSON<UserAccount[]>(KEYS.users, []),
   setUsers: (u: UserAccount[]) => writeJSON(KEYS.users, u),
+
+  getCurrentUser: () => readJSON<UserAccount | null>(KEYS.currentUser, null),
+  setCurrentUser: (u: UserAccount) => writeJSON(KEYS.currentUser, u),
+  clearCurrentUser: () => AsyncStorage.removeItem(KEYS.currentUser),
 };

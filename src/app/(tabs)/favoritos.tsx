@@ -10,7 +10,7 @@ import { globalNavigationEngine } from '../../core/navigation/NavigationEngine';
 
 export default function FavoritosScreen() {
   const router = useRouter();
-  const { favorites, toggleFavorite, isFavorite, currentUser } = useApp();
+  const { favorites, toggleFavorite, isFavorite, currentUser, selectedOrigin } = useApp();
   const userInitial = (currentUser?.nombre?.trim().charAt(0) || 'I').toUpperCase();
 
   return (
@@ -71,7 +71,10 @@ export default function FavoritosScreen() {
 
               router.push({
                 pathname: '/guiado',
-                params: { destinoId: item.id, origenNodeId: entranceNode?.id || 'N-ENTRADA' },
+                params: {
+                  destinoId: item.id,
+                  origenNodeId: selectedOrigin?.nodeId || entranceNode?.id || 'N-ENTRADA',
+                },
               });
             }}
           />

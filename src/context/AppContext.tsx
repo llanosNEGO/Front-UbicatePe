@@ -4,11 +4,18 @@ import type { UbicacionCard } from '../types/navegacion';
 import { syncApi } from '../api/sync';
 import usersFixture from '../data/users_fixture.json';
 import {
+  type OriginPoint,
+  getDefaultOriginPoint,
+} from '../components/navigation/OriginPickerModal';
+import {
   type AuthTabRole,
   type UserAccount,
   normalizeEmail,
   validateEmailByRole,
 } from '../core/auth/authValidation';
+
+export type { OriginPoint };
+export { getDefaultOriginPoint };
 
 interface AuthResult {
   ok: boolean;
@@ -36,11 +43,14 @@ interface AppContextType {
   isSyncing: boolean;
   checkCampusUpdates: () => Promise<boolean>;
   isAuthenticated: boolean;
+  isAuthHydrated: boolean;
   setIsAuthenticated: (val: boolean) => void;
   currentUser: UserAccount | null;
   loginUser: (email: string, password: string, role: AuthTabRole) => AuthResult;
   registerUser: (params: RegisterParams) => Promise<AuthResult>;
   logoutUser: () => void;
+  selectedOrigin: OriginPoint;
+  setSelectedOrigin: (origin: OriginPoint) => void;
 }
 
 const SEED_USERS: UserAccount[] = (usersFixture as UserAccount[]).map((u) => ({
@@ -57,8 +67,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [isAuthHydrated, setIsAuthHydrated] = useState<boolean>(false);
   const [users, setUsers] = useState<UserAccount[]>(SEED_USERS);
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
+  const [selectedOrigin, setSelectedOrigin] = useState<OriginPoint>(() => getDefaultOriginPoint());
 
   useEffect(() => {
     (async () => {
@@ -81,6 +93,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         setUsers(merged);
       }
+      const savedUser = await storage.getCurrentUser();
+      if (savedUser) {
+        setCurrentUser(savedUser);
+        setIsAuthenticated(true);
+      }
+      setIsAuthHydrated(true);
     })();
   }, []);
 
@@ -157,6 +175,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
       setCurrentUser(found);
       setIsAuthenticated(true);
+      void storage.setCurrentUser(found);
       return { ok: true, user: found };
     },
     [users]
@@ -189,6 +208,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const nextUsers = [...users, newUser];
       setUsers(nextUsers);
       await storage.setUsers(nextUsers);
+      await storage.setCurrentUser(newUser);
       setCurrentUser(newUser);
       setIsAuthenticated(true);
       return { ok: true, user: newUser };
@@ -199,6 +219,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const logoutUser = useCallback(() => {
     setCurrentUser(null);
     setIsAuthenticated(false);
+    void storage.clearCurrentUser();
   }, []);
 
   return (
@@ -216,11 +237,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isSyncing,
         checkCampusUpdates,
         isAuthenticated,
+        isAuthHydrated,
         setIsAuthenticated,
         currentUser,
         loginUser,
         registerUser,
         logoutUser,
+        selectedOrigin,
+        setSelectedOrigin,
       }}
     >
       {children}
