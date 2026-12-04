@@ -3,9 +3,9 @@ import { Tabs, Redirect } from 'expo-router';
 import { useApp } from '../../context/AppContext';
 
 export default function TabLayout() {
-  const { isAuthenticated } = useApp() || {};
+  const { isAuthenticated, isAuthHydrated } = useApp() || {};
 
-  if (isAuthenticated === false) {
+  if (isAuthHydrated !== false && isAuthenticated === false) {
     return <Redirect href="/login" />;
   }
 

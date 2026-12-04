@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback } fr
 import { storage, type Preferences, DEFAULT_PREFERENCES, type HistoryEntry } from '../storage/preferences';
 import type { UbicacionCard } from '../types/navegacion';
 import { syncApi } from '../api/sync';
+import { ENV } from '../config/env';
 import usersFixture from '../data/users_fixture.json';
 import {
   type OriginPoint,
@@ -140,10 +141,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const checkCampusUpdates = async (): Promise<boolean> => {
-    if (!preferences.campusId) return false;
+    const campusId = preferences.campusId || ENV.CAMPUS_ID;
+    if (!campusId) return false;
     try {
       setIsSyncing(true);
-      const serverVer = await syncApi.getVersion(preferences.campusId);
+      const serverVer = await syncApi.getVersion(campusId);
       const localVer = await storage.getCampusVersion();
       if (localVer === null || serverVer.version_global > localVer) {
         await storage.setCampusVersion(serverVer.version_global);

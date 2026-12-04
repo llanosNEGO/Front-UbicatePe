@@ -5,6 +5,8 @@ import { useApp } from '../../context/AppContext';
 import { colors, radius, spacing } from '../../theme';
 import { ENV } from '../../config/env';
 import { globalNavigationEngine } from '../../core/navigation/NavigationEngine';
+import { BottomNavBar } from '../../components/ui/BottomNavBar';
+import { ArrowLeftIcon } from '../../components/ui/Icons';
 
 export default function AjustesScreen() {
   const router = useRouter();
@@ -49,7 +51,20 @@ export default function AjustesScreen() {
   };
 
   return (
-    <ScrollView style={styles.container}>
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() => router.back()}
+          accessibilityLabel="Volver"
+          style={styles.backBtn}
+        >
+          <ArrowLeftIcon size={20} color="#0E1B2C" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Ajustes avanzados</Text>
+      </View>
+
+      <ScrollView style={styles.scrollContent}>
       <View style={styles.section}>
         <Text style={styles.sectionHeader}>PREFERENCIAS DE NAVEGACIÓN</Text>
 
@@ -128,7 +143,12 @@ export default function AjustesScreen() {
         <Text style={styles.infoText}>Backend API: {ENV.API_URL}</Text>
         <Text style={styles.infoText}>Versión de App: 1.1.0 (Grafo Topológico Activo)</Text>
       </View>
-    </ScrollView>
+      </ScrollView>
+
+      <View style={styles.navWrapper}>
+        <BottomNavBar activeTab="perfil" />
+      </View>
+    </View>
   );
 }
 
@@ -136,6 +156,36 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: spacing.md,
+    paddingTop: 40,
+    paddingBottom: spacing.sm,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  scrollContent: {
+    flex: 1,
+  },
+  navWrapper: {
+    paddingHorizontal: spacing.md,
   },
   section: {
     backgroundColor: colors.surface,

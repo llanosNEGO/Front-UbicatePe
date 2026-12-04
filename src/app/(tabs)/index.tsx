@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import tw from '../../theme/tailwind';
+import { getPabellonColors } from '../../theme';
 import { Button } from '../../components/ui/Button';
 import { Chip } from '../../components/ui/Chip';
 import { Input } from '../../components/ui/Input';
@@ -33,6 +34,7 @@ interface ChatMessage {
   ubicacion?: Ubicacion;
   candidatos?: Array<{ ubicacion: Ubicacion }>;
   ruta?: RouteResult;
+  originNodeId?: string;
 }
 
 export default function AsistenteInicioScreen() {
@@ -44,14 +46,27 @@ export default function AsistenteInicioScreen() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [originModalVisible, setOriginModalVisible] = useState(false);
 
-  // Pabellones base leídos dinámicamente desde el dataset canónico
-  const pabellonesBase = useMemo(() => globalNavigationEngine.getData().pabellones, []);
+  // Datos canónicos leídos dinámicamente desde el motor de navegación (JSON)
+  const campusData = useMemo(() => globalNavigationEngine.getData(), []);
+  const pabellonesBase = useMemo(() => campusData.pabellones, [campusData]);
+
+  // Niveles únicos derivados dinámicamente del JSON
+  const nivelesFiltro = useMemo(() => {
+    const byNumero = new Map<number, string>();
+    for (const lvl of campusData.niveles) {
+      if (!byNumero.has(lvl.numero)) {
+        byNumero.set(lvl.numero, lvl.etiqueta_corta || `Nivel ${lvl.numero}`);
+      }
+    }
+    return Array.from(byNumero.entries())
+      .map(([numero, label]) => ({ key: String(numero), numero, label }))
+      .sort((a, b) => a.numero - b.numero);
+  }, [campusData]);
 
   // Filtros de navegación dinámicos para escalar a decenas/cientos de ambientes sin colapso
   const [filtroPabellon, setFiltroPabellon] = useState<string>('todos');
-  const [filtroNivel, setFiltroNivel] = useState<'todos' | '1' | '2' | '3'>('todos');
+  const [filtroNivel, setFiltroNivel] = useState<string>('todos');
   const [filtroTipo, setFiltroTipo] = useState<'todos' | 'aula' | 'bano' | 'otros'>('todos');
-  const [busquedaLista, setBusquedaLista] = useState<string>('');
 
   // Ubicación de origen dinámica seleccionada por el usuario
   const defaultOrigin = useMemo(() => getDefaultOriginPoint(), []);
@@ -60,45 +75,51 @@ export default function AsistenteInicioScreen() {
   // Rutas reales disponibles calculadas dinámicamente desde el origen seleccionado
   const allRoutes = useMemo(() => {
     const ubicaciones = globalNavigationEngine.getLocations();
-    const levelsMap = new Map(globalNavigationEngine.getLevels().map((l) => [l.id, l]));
+    const levelsMap = new Map(campusData.niveles.map((l) => [l.id, l]));
     const pabellonesMap = new Map(pabellonesBase.map((p) => [p.id, p]));
+    const entranceNodes = campusData.nodos.filter((n) => n.tipo === 'entrada');
 
     return ubicaciones
       .filter((u) => u.nodo_acceso_id !== origenUsuario.nodeId)
       .map((u) => {
+        const level = levelsMap.get(u.nivel_id);
+        const pabellonId = level?.pabellon_id || '';
+        const pabellon = pabellonesMap.get(pabellonId);
+        const fallbackEntrance =
+          entranceNodes.find((n) => n.nivel_id === u.nivel_id) ||
+          entranceNodes.find((n) => pabellon && n.nivel_id.startsWith(pabellon.id)) ||
+          entranceNodes[0];
+
+        const routeOpts = { wheelchair: preferences?.accesible ?? false };
         const ruta =
-          globalNavigationEngine.calculateRouteByNodes(origenUsuario.nodeId, u.nodo_acceso_id, {
-            wheelchair: preferences?.accesible ?? false,
-          }) ||
-          globalNavigationEngine.calculateRouteByNodes('N-ENTRADA', u.nodo_acceso_id, {
-            wheelchair: preferences?.accesible ?? false,
-          });
+          globalNavigationEngine.calculateRouteByNodes(origenUsuario.nodeId, u.nodo_acceso_id, routeOpts) ||
+          (fallbackEntrance
+            ? globalNavigationEngine.calculateRouteByNodes(fallbackEntrance.id, u.nodo_acceso_id, routeOpts)
+            : null);
         if (!ruta) return null;
 
-        const level = levelsMap.get(u.nivel_id);
-        const pabellonId = (u as any).pabellon_id || level?.pabellon_id || 'pab-b';
-        const pabellon = pabellonesMap.get(pabellonId);
         const pabellonNombre = pabellon?.nombre || 'Pabellón';
-        const nivelNumero: '1' | '2' | '3' = String(level?.numero ?? 1) as '1' | '2' | '3';
+        const pabellonCodigo = pabellon?.codigo || '';
+        const pabellonTheme = getPabellonColors(pabellon);
+        const nivelNumero = String(level?.numero ?? 1);
         const nivelNombre = level?.nombre || `Piso ${nivelNumero}`;
-        const isEdificioB = pabellonId === 'pab-b' || pabellonId === 'pab-c';
 
         return {
           id: u.id,
           codigo: u.codigo,
           nombre: u.nombre,
           pabellonId,
+          pabellonCodigo,
           pabellonNombre,
+          pabellonTheme,
           nivelNumero,
           nivelNombre,
           tipo: u.tipo,
-          isEdificioB,
           ruta,
         };
       })
-      .filter((item): item is NonNullable<typeof item> => item !== null)
-      .sort((a, b) => (b.isEdificioB ? 1 : 0) - (a.isEdificioB ? 1 : 0));
-  }, [preferences?.accesible, pabellonesBase, origenUsuario.nodeId]);
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+  }, [preferences?.accesible, campusData, pabellonesBase, origenUsuario.nodeId]);
 
   // Filtro reactivo multidimensional para evitar colapso de información
   const filteredRoutes = useMemo(() => {
@@ -117,30 +138,19 @@ export default function AsistenteInicioScreen() {
         if (filtroTipo === 'bano' && item.tipo !== 'bano') return false;
         if (filtroTipo === 'otros' && (item.tipo === 'aula' || item.tipo === 'bano')) return false;
       }
-      // 4. Búsqueda instantánea en la lista
-      if (busquedaLista.trim()) {
-        const q = busquedaLista.toLowerCase().trim();
-        const matches =
-          item.nombre.toLowerCase().includes(q) ||
-          item.codigo.toLowerCase().includes(q) ||
-          item.nivelNombre.toLowerCase().includes(q);
-        if (!matches) return false;
-      }
       return true;
     });
-  }, [allRoutes, filtroPabellon, filtroNivel, filtroTipo, busquedaLista]);
+  }, [allRoutes, filtroPabellon, filtroNivel, filtroTipo]);
 
   const hasActiveFilters =
     filtroPabellon !== 'todos' ||
     filtroNivel !== 'todos' ||
-    filtroTipo !== 'todos' ||
-    busquedaLista.trim().length > 0;
+    filtroTipo !== 'todos';
 
   const resetFilters = () => {
     setFiltroPabellon('todos');
     setFiltroNivel('todos');
     setFiltroTipo('todos');
-    setBusquedaLista('');
   };
 
   const handleSend = (textToSend?: string) => {
@@ -157,37 +167,33 @@ export default function AsistenteInicioScreen() {
     let botReply: ChatMessage;
     if (resolution.status === 'FOUND' && resolution.ubicacion_resuelta) {
       const u = resolution.ubicacion_resuelta;
-      const isEdificioB =
-        u.codigo.startsWith('B-') ||
-        u.codigo.startsWith('SSHH-M') ||
-        u.codigo.startsWith('SSHH-H') ||
-        u.codigo.startsWith('CONS-') ||
-        u.codigo.startsWith('REC-') ||
-        u.codigo.startsWith('AUD-') ||
-        u.nivel_id?.startsWith('pab-b');
+      const nivel = campusData.niveles.find((l) => l.id === u.nivel_id);
+      const pabellon = campusData.pabellones.find((p) => p.id === nivel?.pabellon_id);
+      const entranceNodes = campusData.nodos.filter((n) => n.tipo === 'entrada');
+      const entranceNodeForDest =
+        entranceNodes.find((n) => n.nivel_id === u.nivel_id) ||
+        entranceNodes.find((n) => pabellon && n.nivel_id.startsWith(pabellon.id)) ||
+        entranceNodes[0];
+      const fallbackOriginId = entranceNodeForDest?.id || defaultOrigin.nodeId;
 
-      const fallbackOriginId = isEdificioB ? 'N-B-ENTRADA' : 'N-ENTRADA';
       const customOriginId =
         selectedOrigin && selectedOrigin.nodeId !== defaultOrigin.nodeId
           ? selectedOrigin.nodeId
           : null;
+      const routeOpts = { wheelchair: preferences?.accesible ?? false };
+      const rutaDesdeCustom = customOriginId
+        ? globalNavigationEngine.calculateRouteByNodes(customOriginId, u.nodo_acceso_id, routeOpts)
+        : null;
+      const originNodeIdUsed = rutaDesdeCustom ? customOriginId! : fallbackOriginId;
       const ruta =
-        (customOriginId &&
-          globalNavigationEngine.calculateRouteByNodes(customOriginId, u.nodo_acceso_id, {
-            wheelchair: preferences?.accesible ?? false,
-          })) ||
-        globalNavigationEngine.calculateRouteByNodes(fallbackOriginId, u.nodo_acceso_id, {
-          wheelchair: preferences?.accesible ?? false,
-        });
-      const metros = ruta?.distancia_total_m ?? 35;
-      const segundos = ruta?.tiempo_total_s ?? 30;
+        rutaDesdeCustom ||
+        globalNavigationEngine.calculateRouteByNodes(fallbackOriginId, u.nodo_acceso_id, routeOpts);
 
-      const pabellonNombre = isEdificioB ? 'Pabellón B (Central)' : 'Pabellón A';
-      let nivelNombre = 'Nivel 2 (Entrada)';
-      if (u.nivel_id === 'pab-b-n1') nivelNombre = 'Nivel 1 (Abajo)';
-      else if (u.nivel_id === 'pab-b-n3') nivelNombre = 'Nivel 3 (Arriba)';
-      else if (u.nivel_id === 'pab-a-n1') nivelNombre = 'Piso 1';
-      else if (u.nivel_id === 'pab-a-n2') nivelNombre = 'Piso 2';
+      const pabellonNombre = pabellon?.nombre || 'Campus';
+      const nivelNombre = nivel?.etiqueta_corta || nivel?.nombre || `Nivel ${nivel?.numero ?? 1}`;
+      const originLabel = rutaDesdeCustom
+        ? selectedOrigin!.nombre
+        : entranceNodeForDest?.etiqueta?.replace(/\s*\(.*\)/, '') || 'Entrada Principal';
 
       // 1. Prevention: Audit query into persistent history
       addHistoryEntry?.({
@@ -201,22 +207,45 @@ export default function AsistenteInicioScreen() {
           nivel: nivelNombre,
           referencias: [],
         },
-        estado: 'resuelta',
+        estado: ruta ? 'resuelta' : 'sin_ruta',
       });
 
-      const pasosResumen =
-        ruta?.pasos && ruta.pasos.length > 0
-          ? ruta.pasos.map((p, i) => `${i + 1}. ${p.instruccion} (${p.distancia_m} m)`).join('\n')
-          : '• Avanza desde la Entrada Principal siguiendo las indicaciones.';
+      if (!ruta) {
+        botReply = {
+          id: botMsgId,
+          sender: 'bot',
+          status: 'FOUND',
+          text: `Ubiqué ${u.nombre} (${u.codigo}) · ${pabellonNombre} · ${nivelNombre}, pero no hay una ruta habilitada desde ${originLabel} con las restricciones actuales (accesibilidad o bloqueos).`,
+          ubicacion: u,
+          originNodeId: originNodeIdUsed,
+        };
+      } else if (ruta.distancia_total_m === 0) {
+        botReply = {
+          id: botMsgId,
+          sender: 'bot',
+          status: 'FOUND',
+          text: `¡Ya te encuentras en ${u.nombre} (${u.codigo}) · ${pabellonNombre} · ${nivelNombre}!`,
+          ubicacion: u,
+          ruta,
+          originNodeId: originNodeIdUsed,
+        };
+      } else {
+        const metros = ruta.distancia_total_m;
+        const segundos = ruta.tiempo_total_s;
+        const pasosResumen = ruta.pasos
+          .map((p, i) => `${i + 1}. ${p.instruccion} (${p.distancia_m} m)`)
+          .join('\n');
 
-      botReply = {
-        id: botMsgId,
-        sender: 'bot',
-        status: 'FOUND',
-        text: `Ruta óptima calculada:\n${u.nombre} (${u.codigo}) · ${pabellonNombre} · ${nivelNombre}.\nDistancia estimada: ${metros} m (~${Math.ceil(segundos / 60)} min a pie).\n\nRecorrido resumido desde Entrada Principal:\n${pasosResumen}`,
-        ubicacion: u,
-        ruta: ruta || undefined,
-      };
+        botReply = {
+          id: botMsgId,
+          sender: 'bot',
+          status: 'FOUND',
+          text: `Ruta óptima calculada:\n${u.nombre} (${u.codigo}) · ${pabellonNombre} · ${nivelNombre}.\nDistancia estimada: ${metros} m (~${Math.max(1, Math.ceil(segundos / 60))} min a pie).\n\nRecorrido resumido desde ${originLabel}:\n${pasosResumen}`,
+          ubicacion: u,
+          ruta,
+          originNodeId: originNodeIdUsed,
+        };
+      }
     } else if (resolution.status === 'AMBIGUOUS') {
       botReply = {
         id: botMsgId,
@@ -341,18 +370,35 @@ export default function AsistenteInicioScreen() {
                       label="Todos"
                       onPress={() => setFiltroPabellon('todos')}
                     />
-                    {pabellonesBase.map((p) => (
-                      <Chip
-                        key={p.id}
-                        variant={filtroPabellon === p.id ? 'tn' : 'default'}
-                        label={p.nombre}
-                        onPress={() => setFiltroPabellon(p.id)}
-                      />
-                    ))}
+                    {pabellonesBase.map((p) => {
+                      const pTheme = getPabellonColors(p);
+                      const isActive = filtroPabellon === p.id;
+                      return (
+                        <Chip
+                          key={p.id}
+                          label={p.nombre}
+                          style={{
+                            backgroundColor: isActive ? pTheme.color : pTheme.fondo,
+                            borderWidth: 1,
+                            borderColor: isActive ? pTheme.color : pTheme.borde,
+                          }}
+                          textStyle={{ color: isActive ? '#FFFFFF' : pTheme.texto, fontWeight: '600' }}
+                          icon={
+                            <View
+                              style={[
+                                tw`w-2 h-2 rounded-full`,
+                                { backgroundColor: isActive ? '#FFFFFF' : pTheme.color },
+                              ]}
+                            />
+                          }
+                          onPress={() => setFiltroPabellon(p.id)}
+                        />
+                      );
+                    })}
                   </View>
                 </View>
 
-                {/* 2. Selector de Nivel / Piso */}
+                {/* 2. Selector de Nivel / Piso dinámico desde JSON */}
                 <View style={tw`gap-1`}>
                   <Text style={tw`text-[10px] font-bold text-[#566579] uppercase tracking-wider`}>
                     Nivel / Piso
@@ -363,21 +409,14 @@ export default function AsistenteInicioScreen() {
                       label="Todos los pisos"
                       onPress={() => setFiltroNivel('todos')}
                     />
-                    <Chip
-                      variant={filtroNivel === '2' ? 'tn' : 'default'}
-                      label="Nivel 2 (Entrada)"
-                      onPress={() => setFiltroNivel('2')}
-                    />
-                    <Chip
-                      variant={filtroNivel === '1' ? 'tn' : 'default'}
-                      label="Nivel 1 (Abajo)"
-                      onPress={() => setFiltroNivel('1')}
-                    />
-                    <Chip
-                      variant={filtroNivel === '3' ? 'tn' : 'default'}
-                      label="Nivel 3 (Arriba)"
-                      onPress={() => setFiltroNivel('3')}
-                    />
+                    {nivelesFiltro.map((lvl) => (
+                      <Chip
+                        key={`nivel-${lvl.key}`}
+                        variant={filtroNivel === lvl.key ? 'tn' : 'default'}
+                        label={lvl.label}
+                        onPress={() => setFiltroNivel(lvl.key)}
+                      />
+                    ))}
                   </View>
                 </View>
 
@@ -444,13 +483,23 @@ export default function AsistenteInicioScreen() {
                         },
                       })
                     }
-                    style={tw`bg-white rounded-[20px] p-3.5 flex-row items-center justify-between shadow-sm`}
+                    style={[
+                      tw`bg-white rounded-[20px] p-3.5 flex-row items-center justify-between shadow-sm border`,
+                      {
+                        borderColor: item.pabellonTheme.borde,
+                        borderLeftWidth: 5,
+                        borderLeftColor: item.pabellonTheme.color,
+                      },
+                    ]}
                   >
                     <View style={tw`flex-row items-center gap-3 flex-1 mr-2`}>
                       <View
-                        style={tw`w-10 h-10 rounded-full bg-[#D5F5F0] items-center justify-center`}
+                        style={[
+                          tw`w-10 h-10 rounded-full items-center justify-center`,
+                          { backgroundColor: item.pabellonTheme.fondo },
+                        ]}
                       >
-                        <NavigationIcon size={18} color="#0B6E62" />
+                        <NavigationIcon size={18} color={item.pabellonTheme.color} />
                       </View>
                       <View style={tw`flex-1`}>
                         <View style={tw`flex-row items-center gap-1 flex-wrap`}>
@@ -461,9 +510,35 @@ export default function AsistenteInicioScreen() {
                             {item.nombre} ({item.codigo})
                           </Text>
                         </View>
-                        <Text style={tw`text-[12px] text-[#566579] mt-0.5`}>
-                          {item.nivelNombre} · {item.ruta.pasos.length} tramos
-                        </Text>
+                        <View style={tw`flex-row items-center gap-1.5 mt-1 flex-wrap`}>
+                          <View
+                            style={[
+                              tw`px-2 py-0.5 rounded-full border flex-row items-center gap-1`,
+                              {
+                                backgroundColor: item.pabellonTheme.fondo,
+                                borderColor: item.pabellonTheme.borde,
+                              },
+                            ]}
+                          >
+                            <View
+                              style={[
+                                tw`w-1.5 h-1.5 rounded-full`,
+                                { backgroundColor: item.pabellonTheme.color },
+                              ]}
+                            />
+                            <Text
+                              style={[
+                                tw`text-[10px] font-bold`,
+                                { color: item.pabellonTheme.texto },
+                              ]}
+                            >
+                              {item.pabellonCodigo ? `Pab. ${item.pabellonCodigo}` : item.pabellonNombre}
+                            </Text>
+                          </View>
+                          <Text style={tw`text-[11px] text-[#566579]`}>
+                            {item.nivelNombre} · {item.ruta.pasos.length} tramos
+                          </Text>
+                        </View>
                       </View>
                     </View>
                     <View style={tw`items-end gap-1`}>
@@ -573,16 +648,7 @@ export default function AsistenteInicioScreen() {
                               pathname: '/guiado',
                               params: {
                                 destinoId: msg.ubicacion?.id,
-                                origenNodeId:
-                                  msg.ubicacion?.codigo.startsWith('B-') ||
-                                  msg.ubicacion?.codigo.startsWith('SSHH-M') ||
-                                  msg.ubicacion?.codigo.startsWith('SSHH-H') ||
-                                  msg.ubicacion?.codigo.startsWith('CONS-') ||
-                                  msg.ubicacion?.codigo.startsWith('REC-') ||
-                                  msg.ubicacion?.codigo.startsWith('AUD-') ||
-                                  msg.ubicacion?.nivel_id?.startsWith('pab-b')
-                                    ? 'N-B-ENTRADA'
-                                    : 'N-ENTRADA',
+                                origenNodeId: msg.originNodeId || origenUsuario.nodeId,
                               },
                             })
                           }

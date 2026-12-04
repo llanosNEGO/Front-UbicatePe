@@ -33,6 +33,7 @@ export interface UbicacionCard {
   codigo_ambiente: string | null;
   tipo: string;
   pabellon: string | null;
+  pabellon_color?: string | null;
   nivel: string | null;
   referencias: string[];
   imagen_url?: string | null;

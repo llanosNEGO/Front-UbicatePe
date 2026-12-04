@@ -35,5 +35,31 @@ export const colors = {
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
 export const radius = { sm: 6, md: 12, lg: 18, '2xl': 20, '3xl': 24, pill: 999 } as const;
 
+export interface PabellonThemeColors {
+  color: string;
+  fondo: string;
+  borde: string;
+  texto: string;
+}
+
+/**
+ * Deriva dinámicamente la paleta cromática de un pabellón a partir de su `color` en JSON.
+ * Si un nuevo pabellón en `campus_fixture.json` define solo `color`, genera bg suave y borde automáticamente.
+ */
+export function getPabellonColors(pab?: {
+  color?: string;
+  color_fondo?: string;
+  color_borde?: string;
+  color_texto?: string;
+}): PabellonThemeColors {
+  const base = pab?.color || pab?.color_texto || '#0D9488';
+  return {
+    color: base,
+    fondo: pab?.color_fondo || `${base}22`,
+    borde: pab?.color_borde || `${base}66`,
+    texto: pab?.color_texto || base,
+  };
+}
+
 export { default as tw } from './tailwind';
 

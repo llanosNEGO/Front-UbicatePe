@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import tw from '../theme/tailwind';
+import { getPabellonColors } from '../theme';
 import { Button } from '../components/ui/Button';
 import { Chip } from '../components/ui/Chip';
 import { Card } from '../components/ui/Card';
@@ -16,21 +17,21 @@ import {
 
 export default function ResultadoUbicacionScreen() {
   const router = useRouter();
-  const { currentUser, selectedOrigin, isFavorite, toggleFavorite } = useApp();
+  const { preferences, currentUser, selectedOrigin, isFavorite, toggleFavorite } = useApp();
   const userInitial = (currentUser?.nombre?.trim().charAt(0) || 'I').toUpperCase();
   const params = useLocalSearchParams<{ destinoId?: string }>();
 
   // 3. Prevention: Validate and fallback safely if destinoId is missing or invalid
-  const { ubicacion, route, nivelNombre, pabellonNombre, originNodeId } = useMemo(() => {
-    const defaultId = 'u-a204';
+  const { ubicacion, route, nivelNombre, pabellonNombre, pabellonTheme, originNodeId } = useMemo(() => {
     const dest =
       (params.destinoId && globalNavigationEngine.getLocationById(params.destinoId)) ||
-      globalNavigationEngine.getLocationById(defaultId)!;
+      globalNavigationEngine.getLocations()[0];
 
     const data = globalNavigationEngine.getData();
     const nivel = data.niveles.find((l) => l.id === dest.nivel_id);
     const pabellon = data.pabellones.find((p) => p.id === nivel?.pabellon_id);
     const nombrePab = pabellon?.codigo ? `Pabellón ${pabellon.codigo}` : (pabellon?.nombre.replace(/\s*\(.*\)/, '') || 'Pabellón');
+    const pabTheme = getPabellonColors(pabellon);
     const nombreNivel = nivel ? `Piso ${nivel.numero}` : 'Planta General';
 
     const campusNodes = data.nodos;
@@ -38,23 +39,29 @@ export default function ResultadoUbicacionScreen() {
       campusNodes.find((n) => n.tipo === 'entrada' && (nivel ? n.nivel_id === nivel.id : false)) ||
       campusNodes.find((n) => n.tipo === 'entrada' && (pabellon ? n.nivel_id.startsWith(pabellon.id) : false)) ||
       campusNodes.find((n) => n.tipo === 'entrada');
-    const fallbackOrigin = entranceNode?.id || 'N-ENTRADA';
+    const fallbackOrigin = entranceNode?.id || '';
 
+    const routeOpts = { wheelchair: preferences?.accesible ?? false };
     const preferredOrigin = selectedOrigin?.nodeId;
     const rutaDesdeOrigen = preferredOrigin
-      ? globalNavigationEngine.calculateRouteByNodes(preferredOrigin, dest.nodo_acceso_id)
+      ? globalNavigationEngine.calculateRouteByNodes(preferredOrigin, dest.nodo_acceso_id, routeOpts)
       : null;
     const originNode = rutaDesdeOrigen ? preferredOrigin! : fallbackOrigin;
-    const ruta = rutaDesdeOrigen || globalNavigationEngine.calculateRouteByNodes(fallbackOrigin, dest.nodo_acceso_id);
+    const ruta =
+      rutaDesdeOrigen ||
+      (fallbackOrigin
+        ? globalNavigationEngine.calculateRouteByNodes(fallbackOrigin, dest.nodo_acceso_id, routeOpts)
+        : null);
 
     return {
       ubicacion: dest,
       route: ruta,
       nivelNombre: nombreNivel,
       pabellonNombre: nombrePab,
+      pabellonTheme: pabTheme,
       originNodeId: originNode,
     };
-  }, [params.destinoId, selectedOrigin?.nodeId]);
+  }, [params.destinoId, selectedOrigin?.nodeId, preferences?.accesible]);
 
   const estimatedMeters = route?.distancia_total_m ?? 35;
   const estimatedSeconds = route?.tiempo_total_s ?? 30;
@@ -68,6 +75,7 @@ export default function ResultadoUbicacionScreen() {
       codigo_ambiente: ubicacion.codigo,
       tipo: ubicacion.tipo,
       pabellon: pabellonNombre,
+      pabellon_color: pabellonTheme.color,
       nivel: nivelNombre,
       referencias: [],
     });
@@ -150,7 +158,16 @@ export default function ResultadoUbicacionScreen() {
 
           {/* Chips de ubicación */}
           <View style={tw`flex-row gap-2 flex-wrap`}>
-            <Chip variant="tn" label={pabellonNombre} />
+            <Chip
+              label={pabellonNombre}
+              style={{
+                backgroundColor: pabellonTheme.fondo,
+                borderWidth: 1,
+                borderColor: pabellonTheme.borde,
+              }}
+              textStyle={{ color: pabellonTheme.texto, fontWeight: '700' }}
+              icon={<View style={[tw`w-2 h-2 rounded-full`, { backgroundColor: pabellonTheme.color }]} />}
+            />
             <Chip label={nivelNombre} />
             <Chip label={`Tipo: ${ubicacion.tipo}`} />
           </View>

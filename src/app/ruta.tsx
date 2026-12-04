@@ -19,7 +19,7 @@ import type { TipoConexion } from '../types/models';
 
 export default function RutaScreen() {
   const router = useRouter();
-  const { preferences } = useApp();
+  const { preferences, selectedOrigin } = useApp();
   const { destinoId, destinoNombre } = useLocalSearchParams<{
     destinoId?: string;
     destinoNombre?: string;
@@ -28,7 +28,7 @@ export default function RutaScreen() {
   const [loading, setLoading] = useState(true);
   const [pasoActivoIndex, setPasoActivoIndex] = useState(0);
   const [modalVisible, setModalVisible] = useState(false);
-  const [mapaUrl, setMapaUrl] = useState<string | null>(null);
+  const [mapaUrl] = useState<string | null>(null);
 
   const [nodosRuta, setNodosRuta] = useState<NodoRuta[]>([]);
   const [pasos, setPasos] = useState<PasoRuta[]>([]);
@@ -36,21 +36,20 @@ export default function RutaScreen() {
   const [tiempoTotal, setTiempoTotal] = useState(0);
   const [esAccesible, setEsAccesible] = useState(true);
   const [nombreDestinoFinal, setNombreDestinoFinal] = useState('');
-  const [destIdFinal, setDestIdFinal] = useState<string>('u-a204');
-  const [origenIdFinal, setOrigenIdFinal] = useState<string>('N-ENTRADA');
+  const [destIdFinal, setDestIdFinal] = useState<string>('');
+  const [origenIdFinal, setOrigenIdFinal] = useState<string>('');
 
   useEffect(() => {
     setLoading(true);
 
-    // 3. Prevention: Validate and fallback safely if destination is missing
-    const defaultId = 'u-a204';
+    // 2. Prevention: Validate and fallback dynamically from NavigationEngine
     let dest = destinoId ? globalNavigationEngine.getLocationById(destinoId) : undefined;
     if (!dest && destinoNombre) {
       const res = globalNavigationEngine.resolve(destinoNombre);
       dest = res.ubicacion_resuelta;
     }
     if (!dest) {
-      dest = globalNavigationEngine.getLocationById(defaultId) || globalNavigationEngine.getLocations()[0];
+      dest = globalNavigationEngine.getLocations()[0];
     }
 
     setNombreDestinoFinal(dest.nombre);
@@ -66,12 +65,21 @@ export default function RutaScreen() {
       campusNodes.find((n) => n.tipo === 'entrada' && (nivelDest ? n.nivel_id === nivelDest.id : false)) ||
       campusNodes.find((n) => n.tipo === 'entrada' && (pabellonDest ? n.nivel_id.startsWith(pabellonDest.id) : false)) ||
       campusNodes.find((n) => n.tipo === 'entrada');
-    const originNode = entranceNode?.id || 'N-ENTRADA';
+    const fallbackOrigin = entranceNode?.id || '';
+    const routeOpts = { wheelchair: preferences?.accesible ?? false };
+
+    const preferredOrigin = selectedOrigin?.nodeId;
+    const routeFromPreferred = preferredOrigin
+      ? globalNavigationEngine.calculateRouteByNodes(preferredOrigin, dest.nodo_acceso_id, routeOpts)
+      : null;
+    const originNode = routeFromPreferred ? preferredOrigin! : fallbackOrigin;
     setOrigenIdFinal(originNode);
 
-    const calculatedRoute = globalNavigationEngine.calculateRouteByNodes(originNode, dest.nodo_acceso_id, {
-      wheelchair: preferences?.accesible ?? false,
-    });
+    const calculatedRoute =
+      routeFromPreferred ||
+      (fallbackOrigin
+        ? globalNavigationEngine.calculateRouteByNodes(fallbackOrigin, dest.nodo_acceso_id, routeOpts)
+        : null);
 
     if (calculatedRoute) {
       setDistanciaTotal(calculatedRoute.distancia_total_m);
@@ -81,7 +89,8 @@ export default function RutaScreen() {
       const allNodesMap = new Map(data.nodos.map((n) => [n.id, n]));
 
       // Determinar dimensiones del plano del nivel dinámicamente
-      const levelNodes = data.nodos.filter((n) => n.nivel_id === (dest.nivel_id || 'pab-a-n1'));
+      const defaultLevelId = dest.nivel_id || data.niveles[0]?.id || '';
+      const levelNodes = data.nodos.filter((n) => n.nivel_id === defaultLevelId);
       const maxX = Math.max(354, ...levelNodes.map((n) => n.x));
       const maxY = Math.max(280, ...levelNodes.map((n) => n.y));
 
@@ -93,7 +102,7 @@ export default function RutaScreen() {
 
         return {
           id: nodeId,
-          nivel_id: node?.nivel_id || dest.nivel_id || 'pab-a-n1',
+          nivel_id: node?.nivel_id || defaultLevelId,
           tipo: node?.tipo || 'pasillo',
           etiqueta: node?.etiqueta || null,
           x: rawX > 1 ? Math.min(1, Math.max(0, rawX / maxX)) : rawX,
@@ -125,7 +134,7 @@ export default function RutaScreen() {
     }
 
     setLoading(false);
-  }, [destinoId, destinoNombre]);
+  }, [destinoId, destinoNombre, preferences?.accesible, selectedOrigin?.nodeId]);
 
   const nodoActivoId = nodosRuta[pasoActivoIndex]?.id;
 
@@ -144,9 +153,11 @@ export default function RutaScreen() {
       <View style={styles.croquisSection}>
         <View style={styles.sectionTitleRow}>
           <Text style={styles.sectionTitle}>Croquis 2D de Nivel</Text>
-          <TouchableOpacity onPress={() => setModalVisible(true)}>
-            <Text style={styles.zoomText}>🔍 Ampliar</Text>
-          </TouchableOpacity>
+          {mapaUrl ? (
+            <TouchableOpacity onPress={() => setModalVisible(true)}>
+              <Text style={styles.zoomText}>🔍 Ampliar</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
 
         {loading ? (
@@ -191,12 +202,14 @@ export default function RutaScreen() {
         </TouchableOpacity>
       </View>
 
-      <ImageViewerModal
-        visible={modalVisible}
-        imageUrl={mapaUrl || 'https://images.unsplash.com/photo-1524813686514-a57563d77d61?auto=format&fit=crop&w=800&q=80'}
-        title={`Croquis - ${nombreDestinoFinal}`}
-        onClose={() => setModalVisible(false)}
-      />
+      {mapaUrl ? (
+        <ImageViewerModal
+          visible={modalVisible}
+          imageUrl={mapaUrl}
+          title={`Croquis - ${nombreDestinoFinal}`}
+          onClose={() => setModalVisible(false)}
+        />
+      ) : null}
     </ScrollView>
   );
 }

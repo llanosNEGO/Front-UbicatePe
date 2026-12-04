@@ -6,12 +6,15 @@ import {
   FlatList,
   TextInput,
   ActivityIndicator,
+  TouchableOpacity,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { campusApi } from '../../api/campus';
 import { UbicacionCardView } from '../../components/chat/UbicacionCardView';
+import { BottomNavBar } from '../../components/ui/BottomNavBar';
+import { ArrowLeftIcon } from '../../components/ui/Icons';
 import { useApp } from '../../context/AppContext';
-import { colors, radius, spacing } from '../../theme';
+import { colors, radius, spacing, getPabellonColors } from '../../theme';
 import { globalNavigationEngine } from '../../core/navigation/NavigationEngine';
 import { normalizeText } from '../../core/nlp/entityResolver';
 import type { UbicacionCard } from '../../types/navegacion';
@@ -42,6 +45,7 @@ export default function DirectorioScreen() {
           imagen_url: u.multimedia?.[0]?.url_imagen || null,
         }));
         setUbicaciones(items);
+        setLoading(false);
         return;
       }
     } catch {
@@ -75,6 +79,7 @@ export default function DirectorioScreen() {
         codigo_ambiente: u.codigo,
         tipo: u.tipo,
         pabellon: nombrePab,
+        pabellon_color: pabellon ? getPabellonColors(pabellon).color : null,
         nivel: nombreNivel,
         referencias: [],
         imagen_url: null,
@@ -96,6 +101,18 @@ export default function DirectorioScreen() {
 
   return (
     <View style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() => router.back()}
+          accessibilityLabel="Volver"
+          style={styles.backBtn}
+        >
+          <ArrowLeftIcon size={20} color="#0E1B2C" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Directorio del campus</Text>
+      </View>
+
       <View style={styles.searchContainer}>
         <TextInput
           style={styles.input}
@@ -136,6 +153,9 @@ export default function DirectorioScreen() {
           )}
         />
       )}
+      <View style={styles.navWrapper}>
+        <BottomNavBar activeTab="perfil" />
+      </View>
     </View>
   );
 }
@@ -144,6 +164,31 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: spacing.md,
+    paddingTop: 40,
+    paddingBottom: spacing.sm,
+    backgroundColor: colors.surface,
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  navWrapper: {
+    paddingHorizontal: spacing.md,
   },
   searchContainer: {
     paddingHorizontal: spacing.md,

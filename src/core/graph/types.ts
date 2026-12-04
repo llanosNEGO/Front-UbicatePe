@@ -1,4 +1,4 @@
-export type TipoNodo = 'pasillo' | 'puerta' | 'escalera' | 'ascensor' | 'entrada' | 'bifurcacion';
+export type TipoNodo = 'pasillo' | 'puerta' | 'escalera' | 'ascensor' | 'entrada' | 'acceso' | 'bifurcacion';
 export type TipoConexion = 'plano' | 'escalera' | 'ascensor' | 'rampa';
 export type TipoUbicacion = 'aula' | 'laboratorio' | 'oficina' | 'bano' | 'cafeteria' | 'biblioteca' | 'auditorio' | 'servicio';
 
@@ -20,6 +20,7 @@ export interface Pabellon {
   zona_id: string;
   codigo: string;
   nombre: string;
+  color?: string;
   color_fondo?: string;
   color_borde?: string;
   color_texto?: string;
@@ -30,6 +31,7 @@ export interface Nivel {
   pabellon_id: string;
   numero: number;
   nombre: string;
+  etiqueta_corta?: string;
   mapa_svg?: string;
 }
 

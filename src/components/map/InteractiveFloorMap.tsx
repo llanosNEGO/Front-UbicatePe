@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { View, Dimensions, Platform, TouchableOpacity, Text, ScrollView } from 'react-native';
 import Svg, {
   G,
@@ -6,8 +6,12 @@ import Svg, {
   Text as SvgText,
   Path,
   Circle,
+  Line,
+  Polygon,
 } from 'react-native-svg';
 import tw from '../../theme/tailwind';
+import { getPabellonColors } from '../../theme';
+import type { RouteStep } from '../../core/graph/types';
 
 export interface RoomItem {
   id: string;
@@ -28,6 +32,9 @@ interface InteractiveFloorMapProps {
   selectedRoomId?: string;
   floorNumber?: 1 | 2 | 3;
   building?: 'A' | 'B';
+  routeSteps?: RouteStep[];
+  activeStepIndex?: number;
+  isAccessibleRoute?: boolean;
   onSelectRoom?: (roomId: string, name: string) => void;
   showRoute?: boolean;
   enableZoomControls?: boolean;
@@ -117,6 +124,9 @@ export const InteractiveFloorMap: React.FC<InteractiveFloorMapProps> = ({
   selectedRoomId = 'B-202',
   floorNumber = 2,
   building,
+  routeSteps,
+  activeStepIndex,
+  isAccessibleRoute = false,
   onSelectRoom,
   showRoute = true,
   enableZoomControls = true,
@@ -129,6 +139,17 @@ export const InteractiveFloorMap: React.FC<InteractiveFloorMapProps> = ({
     Math.min(screenWidth - 56, 456)
   );
 
+  // Metadatos del pabellón A desde la fuente única de datos JSON
+  const pabellonAData = useMemo(() => {
+    const data = globalNavigationEngine.getData();
+    const pab = data.pabellones.find((p) => p.codigo.toUpperCase() === 'A');
+    const lvl = pab ? data.niveles.find((l) => l.pabellon_id === pab.id && l.numero === floorNumber) : undefined;
+    const transitNodes = lvl
+      ? data.nodos.filter((n) => n.nivel_id === lvl.id && (n.tipo === 'escalera' || n.tipo === 'ascensor'))
+      : [];
+    return { pab, lvl, transitNodes };
+  }, [floorNumber]);
+
   // Determinar habitaciones según pabellón y nivel mapeadas desde la fuente única de datos estáticos
   let currentRooms: RoomItem[];
   if (isA) {
@@ -140,87 +161,252 @@ export const InteractiveFloorMap: React.FC<InteractiveFloorMapProps> = ({
   const currentRoom = currentRooms.find((r) => r.id === selectedRoomId) || currentRooms[0];
 
   if (isA) {
-    // Pabellón A (compatible con tests legacy)
-    const mapWidth = Math.min(screenWidth - 40, 354);
-    const scale = mapWidth / 354;
-    const mapHeight = 280 * scale;
-    const originX = 178;
-    const originY = 250;
+    // Pabellón A — Renderizado arquitectónico 2.5D alineado al diseño institucional
+    const vbW = 374;
+    const vbH = 316;
+    const baseW = Math.min(screenWidth - 44, vbW);
+    const mapWidth = baseW * zoomScale;
+    const mapHeight = (baseW * (vbH / vbW)) * zoomScale;
+    const originX = 187;
+    const originY = 278;
     const isRightSide = currentRoom ? currentRoom.pinX >= 200 : false;
     const isCenter = currentRoom ? currentRoom.pinX > 120 && currentRoom.pinX < 240 : false;
+    const offsetX = 10;
+    const offsetY = 22;
 
     let routePath = '';
     if (currentRoom) {
+      const targetPinX = currentRoom.pinX + offsetX;
+      const targetPinY = currentRoom.pinY + offsetY;
       if (isCenter) {
-        routePath = `M${originX} ${originY}V${currentRoom.pinY}`;
+        routePath = `M${originX} ${originY} V${targetPinY}`;
       } else {
-        routePath = `M${originX} ${originY}V${currentRoom.pinY}H${currentRoom.pinX}`;
+        routePath = `M${originX} ${originY} V${targetPinY} H${targetPinX}`;
       }
     }
 
+    const activeStep =
+      routeSteps && activeStepIndex !== undefined ? routeSteps[activeStepIndex] : undefined;
+    const isFloorTransition =
+      Boolean(activeStep && activeStep.nivel_origen_numero !== activeStep.nivel_destino_numero);
+
+    const pabTheme = getPabellonColors(pabellonAData.pab);
+    const pabTitle = pabellonAData.pab?.codigo ? `PABELLÓN ${pabellonAData.pab.codigo}` : 'PABELLÓN A';
+
     return (
       <View style={tw`items-center justify-center w-full py-1`}>
-        <Svg width={mapWidth} height={mapHeight} viewBox="0 0 354 280" testID="Svg">
-          <Rect x={140} y={10} width={74} height={260} rx={12} fill="#F0F4F8" />
-          {currentRooms.map((room) => {
-            const isSelected = room.id === selectedRoomId;
-            const handleSelect = () => onSelectRoom?.(room.id, room.name);
-            return (
-              <G
-                key={room.id}
-                onPress={handleSelect}
-                {...(Platform.OS === 'web' ? { onClick: handleSelect, style: { cursor: 'pointer' } } : {})}
-              >
-                <Rect
-                  x={room.x}
-                  y={room.y}
-                  width={room.tipo === 'biblioteca' ? 104 : 100}
-                  height={76}
-                  rx={14}
-                  fill={isSelected ? '#1FC8B2' : '#E6ECF2'}
-                  stroke={isSelected ? '#0B6E62' : '#D0D8E2'}
-                  strokeWidth={isSelected ? 2 : 1}
-                />
-                <SvgText
-                  x={room.textX}
-                  y={room.textY}
-                  fontSize={11}
-                  fontWeight={isSelected ? '700' : '600'}
-                  fill="#0E1B2C"
-                  textAnchor="middle"
+        {enableZoomControls && (
+          <View style={tw`flex-row items-center justify-between w-full px-2.5 py-1.5 mb-2 bg-[#F3F6F9] rounded-xl border border-[#E6ECF2]`}>
+            <View style={tw`flex-row items-center gap-1.5`}>
+              <View style={[tw`w-2 h-2 rounded-full`, { backgroundColor: pabTheme.color }]} />
+              <Text style={tw`text-[11px] font-bold text-[#0E1B2C]`}>
+                Plano 2.5D · Nivel {floorNumber} {isAccessibleRoute ? '· ♿' : ''} ({zoomScale.toFixed(1)}x)
+              </Text>
+            </View>
+            <View style={tw`flex-row items-center gap-1`}>
+              {[1, 1.5, 2].map((lvl) => (
+                <TouchableOpacity
+                  key={`za-${lvl}`}
+                  activeOpacity={0.7}
+                  onPress={() => setZoomScale(lvl)}
+                  style={tw`px-2 py-1 ${zoomScale === lvl ? 'bg-[#0E1B2C]' : 'bg-white'} rounded-lg border border-[#D0D8E2]`}
                 >
-                  {room.id}
-                </SvgText>
+                  <Text style={tw`text-[10px] font-semibold ${zoomScale === lvl ? 'text-white' : 'text-[#566579]'}`}>
+                    {lvl}x
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
+
+        <ScrollView horizontal={zoomScale > 1} showsHorizontalScrollIndicator={zoomScale > 1}>
+          <Svg width={mapWidth} height={mapHeight} viewBox={`0 0 ${vbW} ${vbH}`} testID="Svg">
+            {/* Fondo exterior del campus con retícula técnica */}
+            <Rect x={2} y={2} width={vbW - 4} height={vbH - 4} rx={14} fill="#EDF3F9" stroke="#D4E0EC" strokeWidth={1.2} />
+            {[70, 140, 210, 280, 340].map((gx) => (
+              <Line key={`agx-${gx}`} x1={gx} y1={8} x2={gx} y2={vbH - 8} stroke="#D9E4F0" strokeWidth={0.6} strokeDasharray="2 4" />
+            ))}
+
+            {/* Halo suave envolvente + Sombra 2.5D + Huella del pabellón desde color JSON */}
+            <Rect x={4} y={12} width={364} height={292} rx={18} fill={pabTheme.color} fillOpacity={0.1} />
+            <Rect x={11} y={21} width={356} height={284} rx={14} fill="#0F172A" fillOpacity={0.09} />
+            <Rect x={8} y={16} width={356} height={284} rx={14} fill={pabTheme.fondo} stroke={pabTheme.color} strokeWidth={2.3} />
+
+            {/* Etiqueta de Pabellón con color institucional dinámico */}
+            <Rect x={16} y={7} width={86} height={17} rx={8.5} fill={pabTheme.color} stroke="#FFFFFF" strokeWidth={1.2} />
+            <Circle cx={26} cy={15.5} r={2.8} fill="#FFFFFF" />
+            <SvgText x={62} y={18.3} fontSize={7.8} fontWeight="800" fill="#FFFFFF" textAnchor="middle">
+              {pabTitle}
+            </SvgText>
+
+            {/* Pasillo central iluminado con eje peatonal */}
+            <Rect x={150} y={28} width={74} height={260} rx={12} fill="#FFFFFF" fillOpacity={0.78} stroke="#E2E8F0" strokeWidth={1} />
+            <Line x1={187} y1={38} x2={187} y2={278} stroke="#CBD5E1" strokeWidth={1} strokeDasharray="4 5" />
+
+            {/* Nodos de tránsito vertical del piso (Escalera y Ascensor desde JSON) */}
+            {pabellonAData.transitNodes.map((tn) => {
+              const isEsc = tn.tipo === 'escalera';
+              const bx = isEsc ? 124 : 226;
+              const by = 248;
+              return (
+                <G key={tn.id}>
+                  <Rect
+                    x={bx}
+                    y={by}
+                    width={24}
+                    height={22}
+                    rx={5}
+                    fill={isEsc ? '#FEF3C7' : '#D5F5F0'}
+                    stroke={isEsc ? '#F59E0B' : '#14B8A6'}
+                    strokeWidth={1.2}
+                  />
+                  <SvgText x={bx + 12} y={by + 14} fontSize={6.5} fontWeight="800" fill="#0E1B2C" textAnchor="middle">
+                    {isEsc ? 'ESC' : 'ASC'}
+                  </SvgText>
+                </G>
+              );
+            })}
+
+            {/* Aulas y ambientes 2.5D con puertas orientadas al pasillo central */}
+            {currentRooms.map((room) => {
+              const isSelected = room.id === selectedRoomId;
+              const handleSelect = () => onSelectRoom?.(room.id, room.name);
+              const rx = room.x + offsetX;
+              const ry = room.y + offsetY;
+              const rw = room.tipo === 'biblioteca' ? 104 : 100;
+              const rh = 76;
+
+              let fillColor = '#FFFFFF';
+              let strokeColor = '#CBD5E1';
+              let accentColor = pabTheme.color;
+              if (isSelected) {
+                fillColor = '#1FC8B2';
+                strokeColor = '#0B6E62';
+                accentColor = '#0E1B2C';
+              } else if (room.tipo === 'bano') {
+                fillColor = '#FFF1F0';
+                strokeColor = '#F5A5A0';
+                accentColor = '#E11D48';
+              } else if (room.tipo === 'laboratorio' || room.tipo === 'biblioteca') {
+                fillColor = '#EFF6FF';
+                strokeColor = '#93C5FD';
+                accentColor = '#2563EB';
+              } else if (room.tipo === 'cafeteria') {
+                fillColor = '#ECFDF5';
+                strokeColor = '#6EE7B7';
+                accentColor = '#059669';
+              }
+
+              const isLeftRoom = room.x < 100;
+              const isRightRoom = room.x > 200;
+              const doorX = isLeftRoom ? rx + rw : isRightRoom ? rx : rx + rw / 2;
+              const doorY = isLeftRoom || isRightRoom ? ry + rh / 2 : ry + rh;
+
+              return (
+                <G
+                  key={room.id}
+                  onPress={handleSelect}
+                  {...(Platform.OS === 'web' ? { onClick: handleSelect, style: { cursor: 'pointer' } } : {})}
+                >
+                  {/* Extrusión 2.5D */}
+                  <Rect x={rx + 3} y={ry + 4} width={rw} height={rh} rx={12} fill="#0F172A" fillOpacity={0.1} />
+                  <Polygon
+                    points={`${rx + 3},${ry + rh} ${rx + rw - 3},${ry + rh} ${rx + rw + 1},${ry + rh + 4} ${rx + 5},${ry + rh + 4}`}
+                    fill={isSelected ? '#0B6E62' : '#94A3B8'}
+                    opacity={0.7}
+                  />
+                  {isSelected && (
+                    <Rect x={rx - 2.5} y={ry - 2.5} width={rw + 5} height={rh + 5} rx={14} fill="none" stroke="#1FC8B2" strokeWidth={2} strokeOpacity={0.55} />
+                  )}
+                  <Rect
+                    x={rx}
+                    y={ry}
+                    width={rw}
+                    height={rh}
+                    rx={12}
+                    fill={fillColor}
+                    stroke={strokeColor}
+                    strokeWidth={isSelected ? 2.4 : 1.2}
+                  />
+                  {/* Franja de acento superior */}
+                  <Rect x={rx + 2} y={ry + 2} width={rw - 4} height={4.5} rx={2.5} fill={accentColor} opacity={0.85} />
+                  {/* Abertura de puerta hacia el pasillo */}
+                  <Circle cx={doorX} cy={doorY} r={3.5} fill={accentColor} fillOpacity={0.22} />
+                  <SvgText
+                    x={room.textX + offsetX}
+                    y={room.textY + offsetY - 2}
+                    fontSize={11.5}
+                    fontWeight={isSelected ? '900' : '800'}
+                    fill="#0E1B2C"
+                    textAnchor="middle"
+                  >
+                    {room.id}
+                  </SvgText>
+                  <SvgText
+                    x={room.textX + offsetX}
+                    y={room.textY + offsetY + 12}
+                    fontSize={7.8}
+                    fontWeight="600"
+                    fill={isSelected ? '#083B35' : '#566579'}
+                    textAnchor="middle"
+                  >
+                    {room.tipo ? room.tipo.toUpperCase() : 'AULA'}
+                  </SvgText>
+                </G>
+              );
+            })}
+
+            {/* Ruta guiada con halo turquesa y marcadores de origen/destino */}
+            {showRoute && currentRoom && (
+              <G>
+                <Path
+                  d={routePath}
+                  fill="none"
+                  stroke="#1FC8B2"
+                  strokeWidth={7}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeOpacity={0.28}
+                />
+                <Path
+                  d={routePath}
+                  fill="none"
+                  stroke="#0E1B2C"
+                  strokeWidth={3.2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeDasharray="5 6"
+                />
+                <Circle cx={originX} cy={originY} r={13} fill="#1FC8B2" fillOpacity={0.32} />
+                <Circle cx={originX} cy={originY} r={6} fill="#0E1B2C" stroke="#FFFFFF" strokeWidth={1.8} />
+                <Circle
+                  cx={currentRoom.pinX + offsetX + (isCenter ? 0 : isRightSide ? 40 : -40)}
+                  cy={currentRoom.pinY + offsetY}
+                  r={11}
+                  fill="#FF6B57"
+                  fillOpacity={0.25}
+                />
+                <Circle
+                  cx={currentRoom.pinX + offsetX + (isCenter ? 0 : isRightSide ? 40 : -40)}
+                  cy={currentRoom.pinY + offsetY}
+                  r={6.5}
+                  fill="#FF6B57"
+                  stroke="#FFFFFF"
+                  strokeWidth={1.5}
+                />
+                {isFloorTransition && (
+                  <G>
+                    <Rect x={148} y={248} width={78} height={16} rx={8} fill="#0E1B2C" stroke="#F59E0B" strokeWidth={1.2} />
+                    <SvgText x={187} y={258.5} fontSize={7.2} fontWeight="800" fill="#FCD34D" textAnchor="middle">
+                      Cambio de piso
+                    </SvgText>
+                  </G>
+                )}
               </G>
-            );
-          })}
-          {showRoute && currentRoom && (
-            <G>
-              <Path
-                d={routePath}
-                fill="none"
-                stroke="#0E1B2C"
-                strokeWidth={4}
-                strokeLinecap="round"
-                strokeDasharray="1 9"
-              />
-              <Circle cx={originX} cy={originY} r={14} fill="#1FC8B2" fillOpacity={0.35} />
-              <Circle cx={originX} cy={originY} r={7} fill="#0E1B2C" />
-              <Circle
-                cx={currentRoom.pinX + (isCenter ? 0 : isRightSide ? 50 : -50)}
-                cy={currentRoom.pinY}
-                r={9}
-                fill="#FF6B57"
-              />
-              <Circle
-                cx={currentRoom.pinX + (isCenter ? 0 : isRightSide ? 50 : -50)}
-                cy={currentRoom.pinY}
-                r={3}
-                fill="#FFFFFF"
-              />
-            </G>
-          )}
-        </Svg>
+            )}
+          </Svg>
+        </ScrollView>
       </View>
     );
   }

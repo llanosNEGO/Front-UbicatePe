@@ -18,8 +18,15 @@ export const UbicacionCardView: React.FC<UbicacionCardProps> = ({
   isFavorite,
   onToggleFavorite,
 }) => {
+  const accentColor = item.pabellon_color || undefined;
+
   return (
-    <View style={styles.card}>
+    <View
+      style={[
+        styles.card,
+        accentColor ? { borderLeftWidth: 4, borderLeftColor: accentColor } : null,
+      ]}
+    >
       {item.imagen_url ? (
         <Image source={{ uri: item.imagen_url }} style={styles.image} resizeMode="cover" />
       ) : null}

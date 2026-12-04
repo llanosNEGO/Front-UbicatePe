@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import tw from '../theme/tailwind';
+import { getPabellonColors } from '../theme';
 import { Button } from '../components/ui/Button';
 import { Chip } from '../components/ui/Chip';
 import { Card } from '../components/ui/Card';
@@ -147,23 +148,51 @@ export default function ModoOfflineScreen() {
           <Text style={tw`text-[13px] font-semibold text-[#566579]`}>
             Pabellones en almacenamiento local
           </Text>
-          <Text style={tw`text-[12px] text-[#566579]`}>Base de datos SQLite</Text>
+          <Text style={tw`text-[12px] text-[#566579]`}>Catálogo JSON local</Text>
         </View>
 
-        <Card variant="white" className="gap-3.5 shadow-sm">
-          {campusData.pabellones.map((pab) => (
-            <View key={pab.id} style={tw`flex-row items-center justify-between`}>
-              <View style={tw`flex-1`}>
-                <Text style={tw`text-[14px] font-semibold text-[#0E1B2C]`}>
-                  {pab.nombre}
-                </Text>
-                <Text style={tw`text-[12px] text-[#566579]`}>
-                  Pisos 1 y 2 · {campusData.ubicaciones.length} ambientes sincronizados
-                </Text>
+        <Card variant="white" className="gap-2.5 shadow-sm">
+          {campusData.pabellones.map((pab) => {
+            const pTheme = getPabellonColors(pab);
+            const nivelesPab = campusData.niveles.filter((n) => n.pabellon_id === pab.id);
+            const nivelIds = new Set(nivelesPab.map((n) => n.id));
+            const pisos = Array.from(new Set(nivelesPab.map((n) => n.numero))).sort((a, b) => a - b);
+            const ubicacionesCount = campusData.ubicaciones.filter((u) => nivelIds.has(u.nivel_id)).length;
+            const pisosLabel =
+              pisos.length > 1
+                ? `Niveles ${pisos.join(', ')}`
+                : pisos.length === 1
+                  ? `Nivel ${pisos[0]}`
+                  : 'Sin niveles';
+
+            return (
+              <View
+                key={pab.id}
+                style={[
+                  tw`flex-row items-center justify-between rounded-2xl px-3 py-2.5 border`,
+                  {
+                    backgroundColor: pTheme.fondo,
+                    borderColor: pTheme.borde,
+                    borderLeftWidth: 4,
+                    borderLeftColor: pTheme.color,
+                  },
+                ]}
+              >
+                <View style={tw`flex-1 mr-2`}>
+                  <View style={tw`flex-row items-center gap-1.5`}>
+                    <View style={[tw`w-2.5 h-2.5 rounded-full`, { backgroundColor: pTheme.color }]} />
+                    <Text style={[tw`text-[14px] font-bold`, { color: pTheme.texto }]}>
+                      {pab.nombre}
+                    </Text>
+                  </View>
+                  <Text style={tw`text-[12px] text-[#566579] mt-0.5`}>
+                    {pisosLabel} · {ubicacionesCount} ambientes sincronizados
+                  </Text>
+                </View>
+                <Chip variant="tn" label="Sincronizado" />
               </View>
-              <Chip variant="tn" label="Sincronizado" />
-            </View>
-          ))}
+            );
+          })}
         </Card>
 
         {/* Switch Ruta Accesible (Silla de ruedas / sin escaleras) */}
@@ -221,6 +250,23 @@ export default function ModoOfflineScreen() {
           variant="dk"
           onPress={() => router.push('/croquis')}
         />
+
+        <View style={tw`flex-row gap-2`}>
+          <View style={tw`flex-1`}>
+            <Button
+              title="Directorio"
+              variant="tn"
+              onPress={() => router.push('/(tabs)/directorio')}
+            />
+          </View>
+          <View style={tw`flex-1`}>
+            <Button
+              title="Ajustes avanzados"
+              variant="sf"
+              onPress={() => router.push('/(tabs)/ajustes')}
+            />
+          </View>
+        </View>
 
         {/* Sesión de usuario y Cerrar sesión */}
         <Card variant="white" className="gap-3 shadow-sm">
